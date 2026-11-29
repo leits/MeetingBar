@@ -238,14 +238,14 @@ final class ScriptsTests: XCTestCase {
         compile.waitUntilExit()
 
         let finished = expectation(description: "script finished")
-        var taskError: Error?
+        let taskError = ThreadSafeErrorBox()
         try NSUserAppleScriptTask(url: scriptURL).execute(withAppleEvent: makeMeetingStartEvent()) { _, error in
-            taskError = error
+            taskError.set(error)
             finished.fulfill()
         }
         wait(for: [finished], timeout: 10)
 
-        let error = try XCTUnwrap(taskError) as NSError
+        let error = try XCTUnwrap(taskError.value) as NSError
         XCTAssertTrue(isMissingScriptHandler(error), "\(error.domain) \(error.code) \(error.userInfo)")
     }
 
@@ -299,5 +299,23 @@ final class ScriptsTests: XCTestCase {
         event.setParam(NSAppleEventDescriptor(string: "meetingstart"), forKeyword: AEKeyword(keyASSubroutineName))
         event.setParam(NSAppleEventDescriptor.list(), forKeyword: keyDirectObject)
         return event
+    }
+}
+
+// The completion handler runs on another thread, so it cannot mutate a captured local var.
+private final class ThreadSafeErrorBox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var error: Error?
+
+    func set(_ error: Error?) {
+        lock.lock()
+        self.error = error
+        lock.unlock()
+    }
+
+    var value: Error? {
+        lock.lock()
+        defer { lock.unlock() }
+        return error
     }
 }
