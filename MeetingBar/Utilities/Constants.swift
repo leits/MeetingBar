@@ -211,8 +211,11 @@ let eventStartScriptPlaceholder = """
 # 9. parameter - meetingUrl (string) - the url to the meeting found in notes, url or location - only one meeting url is supported - if no meeting url is set, the value will be "EMPTY"
 # 10. parameter - meetingService (string), e.g MS Teams or Zoom- if no meeting service is found, the meeting service value is "EMPTY"
 # 11. parameter - meetingNotes (string)- the complete notes of a meeting -  if no notes are set, value "EMPTY" will be used
+# 12. parameter - calendarTitle (string)
+# 13. parameter - calendarSource (string)
+# 14. parameter - attendees (string) - "Name <email>" entries separated by ", "; empty string if there are none
 
-on meetingStart(eventId, title, allday, startDate, endDate, eventLocation, repeatingEvent, attendeeCount, meetingUrl, meetingService, meetingNotes)
+on meetingStart(eventId, title, allday, startDate, endDate, eventLocation, repeatingEvent, attendeeCount, meetingUrl, meetingService, meetingNotes, calendarTitle, calendarSource, attendees)
    tell application "Finder"
        activate
        display dialog title buttons {"OK"} default button "OK"
