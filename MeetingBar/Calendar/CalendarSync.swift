@@ -59,6 +59,8 @@ public class CalendarSync: ObservableObject {
     private var providerSwitchGeneration = 0
     let refreshSubject = PassthroughSubject<Void, Never>()
     let periodicRefreshSubject = PassthroughSubject<Void, Never>()
+    let lifecycleRefreshSubject = PassthroughSubject<Void, Never>()
+    private var lastCompletedRefreshAt: Date?
     private var lastCalendarListFetch: Date?
     private let calendarListTTL: TimeInterval = 30 * 60
     private var now: () -> Date = Date.init
@@ -102,6 +104,7 @@ public class CalendarSync: ObservableObject {
             providerGeneration += 1
             calendars = newCalendars
             lastCalendarListFetch = nil
+            lastCompletedRefreshAt = nil
             quotaFailures = 0
             quotaCooldownUntil = nil
             events = []
@@ -313,7 +316,7 @@ public class CalendarSync: ObservableObject {
     }
 
     private enum RefreshReason: Equatable {
-        case periodic, explicit
+        case periodic, explicit, lifecycle
     }
 
     private func setupPublishers() {
@@ -338,10 +341,11 @@ public class CalendarSync: ObservableObject {
         // collapsed into a single fetch. debounce would also delay a fast periodic
         // timer indefinitely if its interval is shorter than the debounce window.
         let periodicPub = periodicRefreshSubject.map { RefreshReason.periodic }
-        let trigger = Publishers.Merge3(
+        let trigger = Publishers.Merge4(
             defaultsPub.map { RefreshReason.explicit },
             periodicPub,
-            manualPub.map { RefreshReason.explicit }
+            manualPub.map { RefreshReason.explicit },
+            lifecycleRefreshSubject.map { RefreshReason.lifecycle }
         )
             .throttle(for: .milliseconds(200), scheduler: RunLoop.main, latest: false)
 
@@ -381,6 +385,24 @@ public class CalendarSync: ObservableObject {
                                     providerGeneration: providerGeneration
                                 )))
                                 return
+                            }
+                            // Startup/wake/unlock/network-restored often arrive together.
+                            // Only suppress redundant lifecycle work after a completed success.
+                            // Never apply this to manual, selection or date-range changes.
+                            if reason == .lifecycle,
+                               self.repository.activeProviderName == .googleCalendar,
+                               let completed = self.lastCompletedRefreshAt {
+                                let age = self.now().timeIntervalSince(completed)
+                                if age >= 0 && age < 10 {
+                                    promise(.success(RefreshResult(
+                                        calendars: preservedCalendars,
+                                        events: preservedEvents,
+                                        health: previousHealth,
+                                        providerGeneration: providerGeneration,
+                                        skipped: true
+                                    )))
+                                    return
+                                }
                             }
                             // All ordinary refresh triggers, including manual and wake,
                             // respect the server cooldown. Do not advance health timestamps.
@@ -424,6 +446,7 @@ public class CalendarSync: ObservableObject {
                                 if self.providerGeneration == providerGeneration {
                                     self.quotaFailures = 0
                                     self.quotaCooldownUntil = nil
+                                    self.lastCompletedRefreshAt = self.now()
                                 }
                                 let health = ProviderHealth.success(attempted: attempted)
                                 promise(.success(RefreshResult(
@@ -434,6 +457,9 @@ public class CalendarSync: ObservableObject {
                                     calendarListFetchedAt: reuseInventory ? nil : checkedAt
                                 )))
                             } catch {
+                                if self.providerGeneration == providerGeneration {
+                                    self.lastCompletedRefreshAt = nil
+                                }
                                 if self.providerGeneration == providerGeneration,
                                    self.repository.activeProviderName == .googleCalendar,
                                    let quota = self.quotaError(from: error) {
