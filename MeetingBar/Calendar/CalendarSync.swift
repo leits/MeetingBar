@@ -53,6 +53,8 @@ public class CalendarSync: ObservableObject {
     private var refreshCycleTask: Task<Void, Never>?
     private var periodicRefreshTask: Task<Void, Never>?
     private var screenLocked = false
+    private var quotaFailures = 0
+    private var quotaCooldownUntil: Date?
     private var providerGeneration = 0
     private var providerSwitchGeneration = 0
     let refreshSubject = PassthroughSubject<Void, Never>()
@@ -100,6 +102,8 @@ public class CalendarSync: ObservableObject {
             providerGeneration += 1
             calendars = newCalendars
             lastCalendarListFetch = nil
+            quotaFailures = 0
+            quotaCooldownUntil = nil
             events = []
             scheduleNextPeriodicRefresh()
             providerHealth = ProviderHealth()
@@ -272,7 +276,7 @@ public class CalendarSync: ObservableObject {
         let imminent = events.contains {
             $0.endDate > now && $0.startDate <= now.addingTimeInterval(30 * 60)
         }
-        let delay = Self.periodicDelay(
+        let normalDelay = Self.periodicDelay(
             base: refreshInterval,
             provider: repository.activeProviderName,
             screenLocked: screenLocked,
@@ -280,6 +284,10 @@ public class CalendarSync: ObservableObject {
             isStale: providerHealth.isStale || providerHealth.lastSuccessfulRefresh == nil,
             randomUnit: Double.random(in: 0...1)
         )
+        let cooldown = quotaCooldownUntil.map { max(0, $0.timeIntervalSince(self.now())) } ?? 0
+        // Cap each sleep to avoid overflowing nanoseconds on a malformed or
+        // exceptionally long Retry-After value; the gate still honors the deadline.
+        let delay = max(normalDelay, min(cooldown, 24 * 60 * 60))
         periodicRefreshTask = Task { [weak self] in
             do {
                 try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
@@ -290,6 +298,17 @@ public class CalendarSync: ObservableObject {
             // Rearm even if a tick is coalesced by the refresh pipeline.
             self?.scheduleNextPeriodicRefresh()
             self?.periodicRefreshSubject.send()
+        }
+    }
+
+    private func quotaError(from error: Error) -> GoogleCalendarRateLimitError? {
+        if let quota = error as? GoogleCalendarRateLimitError { return quota }
+        switch error {
+        case let CalendarSyncError.eventFetchFailed(underlying),
+             let CalendarSyncError.calendarAccessFailed(underlying):
+            return quotaError(from: underlying)
+        default:
+            return nil
         }
     }
 
@@ -363,6 +382,20 @@ public class CalendarSync: ObservableObject {
                                 )))
                                 return
                             }
+                            // All ordinary refresh triggers, including manual and wake,
+                            // respect the server cooldown. Do not advance health timestamps.
+                            if self.repository.activeProviderName == .googleCalendar,
+                               let deadline = self.quotaCooldownUntil,
+                               self.now() < deadline {
+                                promise(.success(RefreshResult(
+                                    calendars: preservedCalendars,
+                                    events: preservedEvents,
+                                    health: previousHealth,
+                                    providerGeneration: providerGeneration,
+                                    skipped: true
+                                )))
+                                return
+                            }
                             var fetchedCalendars: [MBCalendar]?
                             do {
                                 // Only scheduled Google refreshes reuse the inventory.
@@ -388,6 +421,10 @@ public class CalendarSync: ObservableObject {
                                 let evts = try await self.withRefreshTimeout {
                                     try await self.fetchEvents(fromCalendars: cals)
                                 }
+                                if self.providerGeneration == providerGeneration {
+                                    self.quotaFailures = 0
+                                    self.quotaCooldownUntil = nil
+                                }
                                 let health = ProviderHealth.success(attempted: attempted)
                                 promise(.success(RefreshResult(
                                     calendars: cals,
@@ -397,6 +434,16 @@ public class CalendarSync: ObservableObject {
                                     calendarListFetchedAt: reuseInventory ? nil : checkedAt
                                 )))
                             } catch {
+                                if self.providerGeneration == providerGeneration,
+                                   self.repository.activeProviderName == .googleCalendar,
+                                   let quota = self.quotaError(from: error) {
+                                    self.quotaFailures = min(self.quotaFailures + 1, 5)
+                                    let delay = GoogleCalendarRateLimitError.retryDelay(
+                                        failures: self.quotaFailures, retryAfter: quota.retryAfter,
+                                        randomUnit: Double.random(in: 0...1)
+                                    )
+                                    self.quotaCooldownUntil = self.now().addingTimeInterval(delay)
+                                }
                                 let errorDescription = String(describing: error)
                                 MeetingBarLogger.calendar.error(
                                     "Event refresh failed: \(errorDescription, privacy: .private)"
@@ -434,7 +481,8 @@ public class CalendarSync: ObservableObject {
             .receive(on: RunLoop.main)
             .sink { [weak self] result in
                 guard let self,
-                      result.providerGeneration == self.providerGeneration else {
+                      result.providerGeneration == self.providerGeneration,
+                      !result.skipped else {
                     return
                 }
                 if let fetchedAt = result.calendarListFetchedAt {
@@ -459,6 +507,7 @@ public class CalendarSync: ObservableObject {
         let health: ProviderHealth
         let providerGeneration: Int
         var calendarListFetchedAt: Date? = nil
+        var skipped = false
     }
 
     #if DEBUG

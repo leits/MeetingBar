@@ -138,10 +138,42 @@ final class GoogleCalendarHTTPClientTests: XCTestCase {
             _ = try await client.fetchJSON(eventsURL, calendarID: "team@example.com")
             XCTFail("A rate-limited calendar must not appear as an empty or forbidden calendar")
         } catch {
-            XCTAssertEqual(error as? GoogleCalendarError, .httpStatus(403, url: eventsURL))
+            XCTAssertEqual(error as? GoogleCalendarRateLimitError,
+                           .init(statusCode: 403, reason: "rateLimitExceeded", retryAfter: nil))
         }
         XCTAssertEqual(requestCount, 1)
         XCTAssertEqual(forcedRefreshCount, 0)
+    }
+
+    func testRateLimitBackoffAndRetryAfter() {
+        XCTAssertEqual(GoogleCalendarRateLimitError.retryDelay(failures: 1, retryAfter: nil, randomUnit: 1), 180)
+        XCTAssertEqual(GoogleCalendarRateLimitError.retryDelay(failures: 2, retryAfter: nil, randomUnit: 1), 360)
+        XCTAssertEqual(GoogleCalendarRateLimitError.retryDelay(failures: 10, retryAfter: nil, randomUnit: 1), 1800)
+        XCTAssertEqual(GoogleCalendarRateLimitError.retryDelay(failures: 1, retryAfter: 600, randomUnit: 0), 600)
+        XCTAssertEqual(GoogleCalendarRateLimitError.retryAfterInterval("120", now: Date()), 120)
+        let epoch = Date(timeIntervalSince1970: 0)
+        XCTAssertEqual(GoogleCalendarRateLimitError.retryAfterInterval("Thu, 01 Jan 1970 00:02:00 GMT", now: epoch), 120)
+        XCTAssertNil(GoogleCalendarRateLimitError.retryAfterInterval("invalid", now: epoch))
+    }
+
+    func test429PreservesRetryAfterHeader() async {
+        let client = GoogleCalendarHTTPClient(
+            transport: { request in
+                (Data(), HTTPURLResponse(url: request.url!, statusCode: 429,
+                                         httpVersion: nil, headerFields: ["Retry-After": "600"])!)
+            },
+            accessToken: { force in
+                XCTAssertFalse(force)
+                return "test-token"
+            }
+        )
+        do {
+            _ = try await client.fetchJSON(eventsURL)
+            XCTFail("Expected rate limit error")
+        } catch {
+            XCTAssertEqual(error as? GoogleCalendarRateLimitError,
+                           .init(statusCode: 429, reason: nil, retryAfter: 600))
+        }
     }
 
     func test403AfterForcedRefreshReportsForbiddenCalendar() async {

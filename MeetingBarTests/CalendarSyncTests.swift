@@ -59,6 +59,39 @@ class CalendarSyncTests: BaseTestCase {
         wait(for: [calExpectation, evtExpectation], timeout: 1.0)
     }
 
+    func testGoogleQuotaCooldownSkipsManualRefreshAndRecoversAfterDeadline() async throws {
+        let calendar = MBCalendar(title: "Primary", id: "primary", source: nil, email: nil, color: .black)
+        let store = FakeEventStore(calendars: [calendar])
+        store.stubbedEventsError = GoogleCalendarRateLimitError(statusCode: 429, reason: nil, retryAfter: 600)
+        let repository = CalendarRepository(providerName: .googleCalendar) { _ in store }
+        var now = Date()
+        let sync = CalendarSync(repository: repository, refreshInterval: 0, now: { now })
+        defer { sync.stop() }
+
+        let failed = expectation(description: "quota failure")
+        sync.$providerHealth.drop(while: { !$0.isStale }).first()
+            .sink { _ in failed.fulfill() }.store(in: &cancellables)
+        await fulfillment(of: [failed], timeout: 2)
+        XCTAssertFalse(sync.providerHealth.authRequired)
+        XCTAssertEqual(store.fetchCallCount, 1)
+
+        try await Task.sleep(nanoseconds: 250_000_000)
+        try await sync.refreshSources()
+        try await Task.sleep(nanoseconds: 250_000_000)
+        XCTAssertEqual(store.fetchCallCount, 1, "Manual refresh must respect Retry-After")
+        XCTAssertTrue(sync.providerHealth.isStale)
+
+        now = now.addingTimeInterval(601)
+        store.stubbedEventsError = nil
+        let recovered = expectation(description: "refresh recovered")
+        sync.$providerHealth.drop(while: { $0.isStale }).first()
+            .sink { _ in recovered.fulfill() }.store(in: &cancellables)
+        try await sync.refreshSources()
+        await fulfillment(of: [recovered], timeout: 2)
+        XCTAssertEqual(store.fetchCallCount, 2)
+        XCTAssertFalse(sync.providerHealth.isStale)
+    }
+
     func testGooglePollingBudgetsAndEventKitInterval() {
         func delay(_ provider: EventStoreProvider = .googleCalendar,
                    locked: Bool = false, imminent: Bool = false,
