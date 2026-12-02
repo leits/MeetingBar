@@ -54,6 +54,10 @@ public class CalendarSync: ObservableObject {
     private var providerGeneration = 0
     private var providerSwitchGeneration = 0
     let refreshSubject = PassthroughSubject<Void, Never>()
+    let periodicRefreshSubject = PassthroughSubject<Void, Never>()
+    private var lastCalendarListFetch: Date?
+    private let calendarListTTL: TimeInterval = 30 * 60
+    private var now: () -> Date = Date.init
 
     /// Upper bound on a single refresh cycle.
     ///
@@ -93,6 +97,7 @@ public class CalendarSync: ObservableObject {
             AppSettings.setEventStoreProvider(newProvider)
             providerGeneration += 1
             calendars = newCalendars
+            lastCalendarListFetch = nil
             events = []
             providerHealth = ProviderHealth()
             subscribeToRepositoryStoreChanges()
@@ -222,6 +227,10 @@ public class CalendarSync: ObservableObject {
         return deduplicatedEvents.filtered().sorted { $0.startDate < $1.startDate }
     }
 
+    private enum RefreshReason: Equatable {
+        case periodic, explicit
+    }
+
     private func setupPublishers() {
         // A) Defaults changes as an “empty” trigger
         let defaultsPub = Defaults.publisher(keys:
@@ -255,14 +264,20 @@ public class CalendarSync: ObservableObject {
         // triggers (e.g. several Defaults changes in one preferences update) are
         // collapsed into a single fetch. debounce would also delay a fast periodic
         // timer indefinitely if its interval is shorter than the debounce window.
-        let trigger = Publishers.Merge3(defaultsPub, timerPub, manualPub)
+        let periodicPub = timerPub.merge(with: periodicRefreshSubject)
+            .map { RefreshReason.periodic }
+        let trigger = Publishers.Merge3(
+            defaultsPub.map { RefreshReason.explicit },
+            periodicPub,
+            manualPub.map { RefreshReason.explicit }
+        )
             .throttle(for: .milliseconds(200), scheduler: RunLoop.main, latest: false)
 
         // E) When any fires, fetch calendars & events.
         // flatMap(maxPublishers: .max(1)) serializes fetches so at most one runs
         // at a time; if another trigger arrives during a fetch, it queues exactly once.
         trigger
-            .flatMap(maxPublishers: .max(1)) { [weak self] _ -> AnyPublisher<RefreshResult, Never> in
+            .flatMap(maxPublishers: .max(1)) { [weak self] reason -> AnyPublisher<RefreshResult, Never> in
                 guard let self = self else {
                     return Just(
                         RefreshResult(
@@ -297,8 +312,23 @@ public class CalendarSync: ObservableObject {
                             }
                             var fetchedCalendars: [MBCalendar]?
                             do {
-                                let cals = try await self.withRefreshTimeout {
-                                    try await self.repository.fetchAllCalendars()
+                                // Only scheduled Google refreshes reuse the inventory.
+                                // Explicit refreshes still check calendar access immediately.
+                                let checkedAt = self.now()
+                                let reuseInventory = reason == .periodic
+                                    && self.repository.activeProviderName == .googleCalendar
+                                    && self.lastCalendarListFetch.map {
+                                        let age = checkedAt.timeIntervalSince($0)
+                                        return age >= 0 && age < self.calendarListTTL
+                                    } == true
+                                    && !previousHealth.isStale
+                                let cals: [MBCalendar]
+                                if reuseInventory {
+                                    cals = preservedCalendars
+                                } else {
+                                    cals = try await self.withRefreshTimeout {
+                                        try await self.repository.fetchAllCalendars()
+                                    }
                                 }
                                 try Task.checkCancellation()
                                 fetchedCalendars = cals
@@ -310,7 +340,8 @@ public class CalendarSync: ObservableObject {
                                     calendars: cals,
                                     events: evts,
                                     health: health,
-                                    providerGeneration: providerGeneration
+                                    providerGeneration: providerGeneration,
+                                    calendarListFetchedAt: reuseInventory ? nil : checkedAt
                                 )))
                             } catch {
                                 let errorDescription = String(describing: error)
@@ -353,6 +384,9 @@ public class CalendarSync: ObservableObject {
                       result.providerGeneration == self.providerGeneration else {
                     return
                 }
+                if let fetchedAt = result.calendarListFetchedAt {
+                    self.lastCalendarListFetch = fetchedAt
+                }
                 self.calendars = result.calendars
                 self.events = result.events
                 self.providerHealth = result.health
@@ -367,6 +401,7 @@ public class CalendarSync: ObservableObject {
         let events: [MBEvent]
         let health: ProviderHealth
         let providerGeneration: Int
+        var calendarListFetchedAt: Date? = nil
     }
 
     #if DEBUG
@@ -386,9 +421,11 @@ public class CalendarSync: ObservableObject {
         /// deterministic fake providers.
         public init(repository: CalendarRepository,
                     refreshInterval: TimeInterval = 0,
-                    refreshTimeout: TimeInterval = 120) {
+                    refreshTimeout: TimeInterval = 120,
+                    now: @escaping () -> Date = Date.init) {
             self.refreshInterval = refreshInterval
             self.refreshTimeout = refreshTimeout
+            self.now = now
             self.repository = repository
             subscribeToRepositoryStoreChanges()
             setupPublishers()

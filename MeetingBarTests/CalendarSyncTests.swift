@@ -59,6 +59,47 @@ class CalendarSyncTests: BaseTestCase {
         wait(for: [calExpectation, evtExpectation], timeout: 1.0)
     }
 
+    func testGooglePeriodicRefreshReusesInventoryUntilTTLAndManualBypassesCache() async throws {
+        let calendar = MBCalendar(title: "Primary", id: "primary", source: nil, email: nil, color: .black)
+        let store = FakeEventStore(calendars: [calendar])
+        let repository = CalendarRepository(providerName: .googleCalendar) { _ in store }
+        var now = Date()
+        let sync = CalendarSync(repository: repository, refreshInterval: 0, now: { now })
+        defer { sync.stop() }
+
+        let initial = expectation(description: "initial refresh")
+        sync.$providerHealth.drop(while: { $0.lastSuccessfulRefresh == nil }).first()
+            .sink { _ in initial.fulfill() }.store(in: &cancellables)
+        await fulfillment(of: [initial], timeout: 2)
+        XCTAssertEqual(store.fetchCallCount, 1)
+
+        func refresh(periodic: Bool) async throws {
+            // Keep this integration test outside the existing 200 ms throttle.
+            try await Task.sleep(nanoseconds: 250_000_000)
+            let done = expectation(description: "refresh completed")
+            sync.$providerHealth.dropFirst().first()
+                .sink { _ in done.fulfill() }.store(in: &cancellables)
+            if periodic {
+                sync.periodicRefreshSubject.send()
+            } else {
+                try await sync.refreshSources()
+            }
+            await fulfillment(of: [done], timeout: 2)
+        }
+
+        now = now.addingTimeInterval(180)
+        try await refresh(periodic: true)
+        XCTAssertEqual(store.fetchCallCount, 1)
+        XCTAssertEqual(store.fetchedEventCalendarIDs.count, 2)
+
+        now = now.addingTimeInterval(30 * 60)
+        try await refresh(periodic: true)
+        XCTAssertEqual(store.fetchCallCount, 2)
+
+        try await refresh(periodic: false)
+        XCTAssertEqual(store.fetchCallCount, 3)
+    }
+
     func testRefreshPreservesSelectedSharedGoogleCalendars() async throws {
         let primary = MBCalendar(
             title: "Primary", id: "primary", source: nil, email: nil, color: .black)
