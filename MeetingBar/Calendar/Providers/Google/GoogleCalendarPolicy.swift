@@ -93,6 +93,37 @@ enum GoogleHTTPDecision: Equatable {
     case throwError(GoogleCalendarError)
 }
 
+/// A rate limit is transient, not an authorization or calendar access failure.
+struct GoogleCalendarRateLimitError: LocalizedError, Equatable {
+    let statusCode: Int
+    let reason: String?
+    let retryAfter: TimeInterval?
+
+    var errorDescription: String? {
+        "Google Calendar is rate limited (HTTP \(statusCode)). Retrying automatically."
+    }
+
+    static func retryDelay(failures: Int, retryAfter: TimeInterval?, randomUnit: Double) -> TimeInterval {
+        // Start at three minutes (the former poll interval); cap the local
+        // exponential delay at 30 minutes. A longer server deadline wins.
+        let exponential = min(30 * 60, 180 * pow(2, Double(min(4, max(0, failures - 1)))))
+        let jitter = 0.75 + 0.25 * min(1, max(0, randomUnit))
+        return max(exponential * jitter, retryAfter ?? 0)
+    }
+
+    static func retryAfterInterval(_ header: String?, now: Date) -> TimeInterval? {
+        guard let header else { return nil }
+        if let seconds = TimeInterval(header), seconds.isFinite, seconds >= 0 {
+            return seconds
+        }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+        return formatter.date(from: header).map { max(0, $0.timeIntervalSince(now)) }
+    }
+}
+
 enum GoogleHTTPStatusPolicy {
     static func classify(
         statusCode: Int,
@@ -103,7 +134,7 @@ enum GoogleHTTPStatusPolicy {
     ) -> GoogleHTTPDecision {
         // Google's Calendar API reports quota/rate failures as either 403 or 429.
         // These are not permissions errors and must not discard a calendar's events.
-        if statusCode == 429 || (statusCode == 403 && isQuotaError(responseData)) {
+        if statusCode == 429 || (statusCode == 403 && quotaReason(responseData) != nil) {
             return .throwError(.httpStatus(statusCode, url: url))
         }
         switch statusCode {
@@ -120,18 +151,16 @@ enum GoogleHTTPStatusPolicy {
         }
     }
 
-    private static func isQuotaError(_ data: Data?) -> Bool {
+    static func quotaReason(_ data: Data?) -> String? {
         guard let data,
               let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let error = root["error"] as? [String: Any],
-              let details = error["errors"] as? [[String: Any]] else { return false }
+              let details = error["errors"] as? [[String: Any]] else { return nil }
         let quotaReasons: Set<String> = [
             "rateLimitExceeded", "userRateLimitExceeded", "quotaExceeded"
         ]
-        return details.contains { detail in
-            guard let reason = detail["reason"] as? String else { return false }
-            return quotaReasons.contains(reason)
-        }
+        return details.compactMap { $0["reason"] as? String }
+            .first(where: { quotaReasons.contains($0) })
     }
 }
 

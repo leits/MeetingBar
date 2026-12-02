@@ -169,10 +169,11 @@ final class GoogleCalendarDataReaderTests: BaseTestCase {
             _ = try await reader.fetchEvents(for: calendars, from: start, to: end)
             XCTFail("Quota errors must not publish an incomplete calendar snapshot")
         } catch {
-            guard case let GoogleCalendarError.httpStatus(code, _) = error else {
+            guard let quota = error as? GoogleCalendarRateLimitError else {
                 return XCTFail("Expected quota HTTP status; got \(error)")
             }
-            XCTAssertEqual(code, 403)
+            XCTAssertEqual(quota.statusCode, 403)
+            XCTAssertEqual(quota.reason, "rateLimitExceeded")
         }
     }
 
