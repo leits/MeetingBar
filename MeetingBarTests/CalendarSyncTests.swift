@@ -59,6 +59,23 @@ class CalendarSyncTests: BaseTestCase {
         wait(for: [calExpectation, evtExpectation], timeout: 1.0)
     }
 
+    func testGooglePollingBudgetsAndEventKitInterval() {
+        func delay(_ provider: EventStoreProvider = .googleCalendar,
+                   locked: Bool = false, imminent: Bool = false,
+                   stale: Bool = false, random: Double = 1) -> TimeInterval {
+            CalendarSync.periodicDelay(base: 180, provider: provider,
+                                       screenLocked: locked, hasImminentMeeting: imminent,
+                                       isStale: stale, randomUnit: random)
+        }
+        XCTAssertEqual(delay(imminent: true), 180)
+        XCTAssertEqual(delay(), 300)
+        XCTAssertEqual(delay(locked: true), 900)
+        XCTAssertEqual(delay(locked: true, imminent: true), 180)
+        XCTAssertEqual(delay(locked: true, stale: true), 180)
+        XCTAssertEqual(delay(imminent: true, random: 0), 162, accuracy: 0.01)
+        XCTAssertEqual(delay(.macOSEventKit, locked: true, random: 0), 180)
+    }
+
     func testGooglePeriodicRefreshReusesInventoryUntilTTLAndManualBypassesCache() async throws {
         let calendar = MBCalendar(title: "Primary", id: "primary", source: nil, email: nil, color: .black)
         let store = FakeEventStore(calendars: [calendar])
