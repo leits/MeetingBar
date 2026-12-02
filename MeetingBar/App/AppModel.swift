@@ -209,6 +209,7 @@ struct AppEnvironment {
     var applyLanguage: @MainActor (AppLanguage) -> Bool
     var joinNotificationsEnabled: @MainActor () -> Bool
     var clearDeliveredNotifications: @MainActor () -> Void
+    var setCalendarScreenLocked: @MainActor (Bool) -> Void = { _ in }
 
     @MainActor
     static func live(
@@ -285,7 +286,8 @@ struct AppEnvironment {
             notificationSettingsPublisher: AppSettings.notificationChanges,
             applyLanguage: { I18N.instance.changeLanguage(to: $0) },
             joinNotificationsEnabled: { Defaults[.joinEventNotification] },
-            clearDeliveredNotifications: { notificationScheduler.clearDeliveredNotifications() }
+            clearDeliveredNotifications: { notificationScheduler.clearDeliveredNotifications() },
+            setCalendarScreenLocked: { calendarSync.setScreenLocked($0) }
         )
     }
 }
@@ -474,8 +476,10 @@ final class AppModel: ObservableObject {
             state.timeContextRevision += 1
         case .screenLocked:
             state.screenIsLocked = true
+            environment.setCalendarScreenLocked(true)
         case .screenUnlocked:
             state.screenIsLocked = false
+            environment.setCalendarScreenLocked(false)
             scheduleRefresh()
         case .systemClockChanged, .timezoneChanged:
             state.timeContextRevision += 1

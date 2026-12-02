@@ -51,6 +51,8 @@ public class CalendarSync: ObservableObject {
     private var storeChangeCancellable: AnyCancellable?
     private var storeChangeRefreshTask: Task<Void, Never>?
     private var refreshCycleTask: Task<Void, Never>?
+    private var periodicRefreshTask: Task<Void, Never>?
+    private var screenLocked = false
     private var providerGeneration = 0
     private var providerSwitchGeneration = 0
     let refreshSubject = PassthroughSubject<Void, Never>()
@@ -99,6 +101,7 @@ public class CalendarSync: ObservableObject {
             calendars = newCalendars
             lastCalendarListFetch = nil
             events = []
+            scheduleNextPeriodicRefresh()
             providerHealth = ProviderHealth()
             subscribeToRepositoryStoreChanges()
             refreshSubject.send()
@@ -171,6 +174,8 @@ public class CalendarSync: ObservableObject {
         storeChangeRefreshTask = nil
         refreshCycleTask?.cancel()
         refreshCycleTask = nil
+        periodicRefreshTask?.cancel()
+        periodicRefreshTask = nil
         storeChangeCancellable?.cancel()
         storeChangeCancellable = nil
         cancellables.removeAll()
@@ -227,6 +232,67 @@ public class CalendarSync: ObservableObject {
         return deduplicatedEvents.filtered().sorted { $0.startDate < $1.startDate }
     }
 
+    /// Keep EventKit's existing interval. Google polling slows only when
+    /// there is no known ongoing or imminent meeting. The jitter is bounded
+    /// above by the freshness budget; it never delays an active poll past 3 min.
+    static func periodicDelay(
+        base: TimeInterval,
+        provider: EventStoreProvider,
+        screenLocked: Bool,
+        hasImminentMeeting: Bool,
+        isStale: Bool,
+        randomUnit: Double
+    ) -> TimeInterval {
+        guard provider == .googleCalendar else { return base }
+        let budget: TimeInterval
+        if hasImminentMeeting || isStale {
+            budget = base
+        } else if screenLocked {
+            budget = base * 5
+        } else {
+            budget = base * 5 / 3
+        }
+        let jitter = min(1, max(0, randomUnit))
+        return budget * (0.9 + 0.1 * jitter)
+    }
+
+    func setScreenLocked(_ locked: Bool) {
+        guard screenLocked != locked else { return }
+        screenLocked = locked
+        if repository.activeProviderName == .googleCalendar {
+            scheduleNextPeriodicRefresh()
+        }
+    }
+
+    private func scheduleNextPeriodicRefresh() {
+        periodicRefreshTask?.cancel()
+        periodicRefreshTask = nil
+        guard refreshInterval > 0 else { return }
+        let now = Date()
+        let imminent = events.contains {
+            $0.endDate > now && $0.startDate <= now.addingTimeInterval(30 * 60)
+        }
+        let delay = Self.periodicDelay(
+            base: refreshInterval,
+            provider: repository.activeProviderName,
+            screenLocked: screenLocked,
+            hasImminentMeeting: imminent,
+            isStale: providerHealth.isStale || providerHealth.lastSuccessfulRefresh == nil,
+            randomUnit: Double.random(in: 0...1)
+        )
+        periodicRefreshTask = Task { [weak self] in
+            do {
+                try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+                try Task.checkCancellation()
+            } catch {
+                return
+            }
+            // Rearm even if a tick is coalesced by the refresh pipeline.
+            self?.scheduleNextPeriodicRefresh()
+            self?.periodicRefreshSubject.send()
+        }
+    }
+
     private enum RefreshReason: Equatable {
         case periodic, explicit
     }
@@ -243,18 +309,6 @@ public class CalendarSync: ObservableObject {
             .allDayEvents,
             .nonAllDayEvents, options: []).map { _ in () }.eraseToAnyPublisher()
 
-        // B) Periodic timer trigger
-        let timerPub: AnyPublisher<Void, Never>
-        if refreshInterval > 0 {
-            timerPub = Timer
-                .publish(every: refreshInterval, on: .main, in: .common)
-                .autoconnect()
-                .map { _ in () }
-                .eraseToAnyPublisher()
-        } else {
-            timerPub = Empty().eraseToAnyPublisher()
-        }
-
         // C) Manual trigger
         let manualPub = refreshSubject.eraseToAnyPublisher()
 
@@ -264,8 +318,7 @@ public class CalendarSync: ObservableObject {
         // triggers (e.g. several Defaults changes in one preferences update) are
         // collapsed into a single fetch. debounce would also delay a fast periodic
         // timer indefinitely if its interval is shorter than the debounce window.
-        let periodicPub = timerPub.merge(with: periodicRefreshSubject)
-            .map { RefreshReason.periodic }
+        let periodicPub = periodicRefreshSubject.map { RefreshReason.periodic }
         let trigger = Publishers.Merge3(
             defaultsPub.map { RefreshReason.explicit },
             periodicPub,
@@ -390,8 +443,12 @@ public class CalendarSync: ObservableObject {
                 self.calendars = result.calendars
                 self.events = result.events
                 self.providerHealth = result.health
+                if self.repository.activeProviderName == .googleCalendar {
+                    self.scheduleNextPeriodicRefresh()
+                }
             }
             .store(in: &cancellables)
+        scheduleNextPeriodicRefresh()
     }
 
     /// Result of a single refresh cycle. On failure, `calendars` and `events`
