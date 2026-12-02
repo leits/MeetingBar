@@ -59,6 +59,42 @@ class CalendarSyncTests: BaseTestCase {
         wait(for: [calExpectation, evtExpectation], timeout: 1.0)
     }
 
+    func testGoogleLifecycleRefreshCoalescesOnlyRecentSuccess() async throws {
+        let calendar = MBCalendar(title: "Primary", id: "primary", source: nil, email: nil, color: .black)
+        let store = FakeEventStore(calendars: [calendar])
+        let repository = CalendarRepository(providerName: .googleCalendar) { _ in store }
+        var now = Date()
+        let sync = CalendarSync(repository: repository, refreshInterval: 0, now: { now })
+        defer { sync.stop() }
+
+        let initial = expectation(description: "initial refresh")
+        sync.$providerHealth.drop(while: { $0.lastSuccessfulRefresh == nil }).first()
+            .sink { _ in initial.fulfill() }.store(in: &cancellables)
+        await fulfillment(of: [initial], timeout: 2)
+        XCTAssertEqual(store.fetchCallCount, 1)
+
+        try await Task.sleep(nanoseconds: 250_000_000)
+        sync.lifecycleRefreshSubject.send()
+        try await Task.sleep(nanoseconds: 250_000_000)
+        XCTAssertEqual(store.fetchCallCount, 1)
+
+        let manual = expectation(description: "manual refresh is not suppressed")
+        sync.$providerHealth.dropFirst().first()
+            .sink { _ in manual.fulfill() }.store(in: &cancellables)
+        try await sync.refreshSources()
+        await fulfillment(of: [manual], timeout: 2)
+        XCTAssertEqual(store.fetchCallCount, 2)
+
+        now = now.addingTimeInterval(11)
+        try await Task.sleep(nanoseconds: 250_000_000)
+        let lifecycle = expectation(description: "lifecycle refresh after coalescing window")
+        sync.$providerHealth.dropFirst().first()
+            .sink { _ in lifecycle.fulfill() }.store(in: &cancellables)
+        sync.lifecycleRefreshSubject.send()
+        await fulfillment(of: [lifecycle], timeout: 2)
+        XCTAssertEqual(store.fetchCallCount, 3)
+    }
+
     func testGoogleQuotaCooldownSkipsManualRefreshAndRecoversAfterDeadline() async throws {
         let calendar = MBCalendar(title: "Primary", id: "primary", source: nil, email: nil, color: .black)
         let store = FakeEventStore(calendars: [calendar])

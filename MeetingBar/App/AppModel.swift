@@ -210,6 +210,7 @@ struct AppEnvironment {
     var joinNotificationsEnabled: @MainActor () -> Bool
     var clearDeliveredNotifications: @MainActor () -> Void
     var setCalendarScreenLocked: @MainActor (Bool) -> Void = { _ in }
+    var triggerLifecycleRefresh: (@MainActor () -> Void)? = nil
 
     @MainActor
     static func live(
@@ -287,7 +288,8 @@ struct AppEnvironment {
             applyLanguage: { I18N.instance.changeLanguage(to: $0) },
             joinNotificationsEnabled: { Defaults[.joinEventNotification] },
             clearDeliveredNotifications: { notificationScheduler.clearDeliveredNotifications() },
-            setCalendarScreenLocked: { calendarSync.setScreenLocked($0) }
+            setCalendarScreenLocked: { calendarSync.setScreenLocked($0) },
+            triggerLifecycleRefresh: { calendarSync.lifecycleRefreshSubject.send() }
         )
     }
 }
@@ -469,7 +471,7 @@ final class AppModel: ObservableObject {
     private func handleLifecycleAction(_ action: AppAction) {
         switch action {
         case .launched:
-            scheduleRefresh()
+            scheduleRefresh(lifecycle: true)
         case .willTerminate:
             cancelPendingOperations()
         case .minuteElapsed:
@@ -480,12 +482,14 @@ final class AppModel: ObservableObject {
         case .screenUnlocked:
             state.screenIsLocked = false
             environment.setCalendarScreenLocked(false)
-            scheduleRefresh()
+            scheduleRefresh(lifecycle: true)
         case .systemClockChanged, .timezoneChanged:
             state.timeContextRevision += 1
             reconcileNotificationsFromState()
             scheduleRefresh()
-        case .didWake, .dayChanged, .networkBecameReachable:
+        case .didWake, .networkBecameReachable:
+            scheduleRefresh(lifecycle: true)
+        case .dayChanged:
             scheduleRefresh()
         default:
             break
@@ -648,11 +652,15 @@ final class AppModel: ObservableObject {
         return result
     }
 
-    private func scheduleRefresh() {
+    private func scheduleRefresh(lifecycle: Bool = false) {
         refreshTask?.cancel()
         refreshTask = Task { [weak self] in
             guard let self, !Task.isCancelled else { return }
-            environment.triggerRefresh()
+            if lifecycle, let trigger = environment.triggerLifecycleRefresh {
+                trigger()
+            } else {
+                environment.triggerRefresh()
+            }
         }
     }
 
