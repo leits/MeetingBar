@@ -33,7 +33,8 @@ struct GoogleCalendarHTTPClient {
 
         let (data, response) = try await transport(request)
         if let http = response as? HTTPURLResponse {
-            let reason = GoogleHTTPStatusPolicy.quotaReason(data)
+            let reason = (http.statusCode == 403 || http.statusCode == 429)
+                ? GoogleHTTPStatusPolicy.quotaReason(data) : nil
             if http.statusCode == 429 || (http.statusCode == 403 && reason != nil) {
                 throw GoogleCalendarRateLimitError(
                     statusCode: http.statusCode,

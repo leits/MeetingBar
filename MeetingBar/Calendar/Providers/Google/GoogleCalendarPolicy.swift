@@ -100,7 +100,8 @@ struct GoogleCalendarRateLimitError: LocalizedError, Equatable {
     let retryAfter: TimeInterval?
 
     var errorDescription: String? {
-        "Google Calendar is rate limited (HTTP \(statusCode)). Retrying automatically."
+        let detail = reason.map { "HTTP \(statusCode), \($0)" } ?? "HTTP \(statusCode)"
+        return "Google Calendar is rate limited (\(detail)). Retrying automatically."
     }
 
     static func retryDelay(failures: Int, retryAfter: TimeInterval?, randomUnit: Double) -> TimeInterval {
