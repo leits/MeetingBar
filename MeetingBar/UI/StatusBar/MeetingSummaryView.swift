@@ -14,6 +14,9 @@ struct MeetingSummaryPresentation: Equatable {
     /// Relative time until the meeting starts (e.g. "in 25m"); nil for
     /// running meetings, where the section title already says enough.
     var countdown: String?
+    /// Formatted event location (for example booked rooms); nil when the
+    /// "location" menu option is off or the event has no location.
+    var location: String?
 
     var metadataText: String {
         metadata.joined(separator: " • ")
@@ -34,6 +37,11 @@ struct MeetingSummaryView: View {
 
     static let preferredWidth: CGFloat = 380
     static let preferredHeight: CGFloat = 66
+    static let locationLineHeight: CGFloat = 17
+
+    static func preferredHeight(for presentation: MeetingSummaryPresentation) -> CGFloat {
+        presentation.location == nil ? preferredHeight : preferredHeight + locationLineHeight
+    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -52,6 +60,14 @@ struct MeetingSummaryView: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(.primary)
                         .lineLimit(1)
+                }
+
+                if let location = presentation.location {
+                    Label(location, systemImage: "mappin.and.ellipse")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                 }
 
                 Text(presentation.metadataText)
@@ -103,7 +119,8 @@ struct MeetingSummaryView: View {
             eventTitle: "Weekly product sync",
             metadata: ["10:00 – 10:30", "Zoom", "Work"],
             meetingService: .zoom,
-            countdown: "in 25m"
+            countdown: "in 25m",
+            location: "Room North (8) [Video] +1"
         ),
         providerIcon: getIconForMeetingService(.zoom),
         onJoin: {}

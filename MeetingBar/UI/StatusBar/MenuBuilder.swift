@@ -108,8 +108,16 @@ struct MenuBuilder {
                 event.calendar.title
             ]),
             meetingService: event.meetingLink?.service,
-            countdown: countdown
+            countdown: countdown,
+            location: menuLocation(for: event)
         )
+    }
+
+    /// The event location as shown under the event title in the menu, or nil
+    /// when the "location" option is off or the event has no location.
+    func menuLocation(for event: MBEvent) -> String? {
+        guard state.menu.showEventLocation else { return nil }
+        return EventLocationFormatter.format(event.location, maxEntries: state.menu.eventLocationCount)
     }
 
     private func buildProviderWarningItems() -> [NSMenuItem] {
@@ -271,7 +279,7 @@ struct MenuBuilder {
             x: 0,
             y: 0,
             width: MeetingSummaryView.preferredWidth,
-            height: MeetingSummaryView.preferredHeight
+            height: MeetingSummaryView.preferredHeight(for: presentation)
         )
         hosting.autoresizingMask = [.width]
         item.view = hosting
@@ -608,6 +616,7 @@ struct MenuBuilder {
         let eventItem = makeBaseEventItem(event: event, title: itemTitle.plain)
 
         applyEventItemAppearance(eventItem, event: event, title: itemTitle)
+        appendLocationLine(to: eventItem, event: event, title: itemTitle)
         eventItem.representedObject = event
         configureEventDetails(
             for: eventItem,
@@ -632,12 +641,50 @@ struct MenuBuilder {
         let attributed: NSMutableAttributedString
         let titleRange: NSRange
         var plain: String { attributed.string }
+        var paragraphStyle: NSParagraphStyle? {
+            attributed.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle
+        }
         var fullRange: NSRange { NSRange(location: 0, length: attributed.length) }
     }
 
     private struct EventItemStyle {
         var attributes: [NSAttributedString.Key: Any] = [:]
         var shouldShowAsActive = true
+    }
+
+    /// Adds a second, smaller line with the event location under the event
+    /// title, aligned with the title column.
+    private func appendLocationLine(
+        to item: NSMenuItem,
+        event: MBEvent,
+        title itemTitle: EventItemTitle
+    ) {
+        guard let location = menuLocation(for: event),
+              let title = item.attributedTitle,
+              title.length > 0
+        else { return }
+
+        // Past, declined or otherwise inactive rows dim the location as well.
+        // Read the colour from the event title itself: running rows end with
+        // an icon attachment that carries no foreground colour. An untitled
+        // event has an empty title range, so fall back to the start of the row.
+        let titleRange = itemTitle.titleRange
+        let colorIndex = titleRange.length > 0 && titleRange.location < title.length ? titleRange.location : 0
+        let titleColor = title.attribute(.foregroundColor, at: colorIndex, effectiveRange: nil)
+        let isDimmed = (titleColor as? NSColor) == NSColor.disabledControlTextColor
+        let paragraphStyle = itemTitle.paragraphStyle
+
+        var attributes: [NSAttributedString.Key: Any] = [
+            .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),
+            .foregroundColor: isDimmed ? NSColor.disabledControlTextColor : NSColor.secondaryLabelColor
+        ]
+        if let paragraphStyle {
+            attributes[.paragraphStyle] = paragraphStyle
+        }
+
+        let withLocation = NSMutableAttributedString(attributedString: title)
+        withLocation.append(NSAttributedString(string: "\n\t\(location)", attributes: attributes))
+        item.attributedTitle = withLocation
     }
 
     private func shouldRenderEvent(_ event: MBEvent) -> Bool {

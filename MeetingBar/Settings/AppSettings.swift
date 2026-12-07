@@ -58,6 +58,8 @@ struct MenuSettings: Equatable {
     var showEventDetails: Bool
     var showMeetingServiceIcon: Bool
     var showEventCalendarColor: Bool
+    var showEventLocation: Bool = false
+    var eventLocationCount: Int = menuEventLocationCountLimits.min
 }
 
 struct NotificationSettings: Equatable {
@@ -188,7 +190,9 @@ extension AppSettings {
                 menuEventTitleLength: Defaults[.menuEventTitleLength],
                 showEventDetails: Defaults[.showEventDetails],
                 showMeetingServiceIcon: Defaults[.showMeetingServiceIcon],
-                showEventCalendarColor: Defaults[.showEventCalendarColor]
+                showEventCalendarColor: Defaults[.showEventCalendarColor],
+                showEventLocation: Defaults[.showEventLocation],
+                eventLocationCount: Defaults[.menuEventLocationCount]
             ),
             notifications: NotificationSettings(
                 joinEventNotification: Defaults[.joinEventNotification],

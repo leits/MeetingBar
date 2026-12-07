@@ -110,6 +110,7 @@ final class StatusBarItemController {
             .timeFormat, .bookmarks,
             .pastEventsAppereance, .declinedEventsAppereance,
             .showTimelineInMenu, .eventTitleFormat,
+            .showEventLocation, .menuEventLocationCount,
             options: []
         )
         .receive(on: DispatchQueue.main)
