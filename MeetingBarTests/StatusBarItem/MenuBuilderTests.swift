@@ -987,6 +987,26 @@ final class MenuBuilderEventItemTests: BaseTestCase {
         XCTAssertEqual(color, NSColor.disabledControlTextColor)
     }
 
+    func test_untitledEventRowStillShowsLocationLine() throws {
+        Defaults[.showEventLocation] = true
+        Defaults[.shortenEventTitle] = false
+        defer {
+            Defaults.reset(.showEventLocation, .shortenEventTitle)
+        }
+        let event = makeFakeEvent(
+            id: "ROW-UNTITLED",
+            start: Date().addingTimeInterval(600),
+            end: Date().addingTimeInterval(1200),
+            location: "Room A",
+            title: ""
+        )
+
+        let item = try XCTUnwrap(buildItem(event: event))
+        let title = try XCTUnwrap(item.attributedTitle?.string)
+
+        XCTAssertTrue(title.hasSuffix("\t\n\tRoom A"), title)
+    }
+
     func test_eventRowHasNoLocationLineByDefault() throws {
         let event = makeFakeEvent(
             id: "ROW-NOLOC",

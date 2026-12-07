@@ -661,14 +661,16 @@ struct MenuBuilder {
     ) {
         guard let location = menuLocation(for: event),
               let title = item.attributedTitle,
-              itemTitle.titleRange.length > 0,
-              itemTitle.titleRange.location < title.length
+              title.length > 0
         else { return }
 
         // Past, declined or otherwise inactive rows dim the location as well.
         // Read the colour from the event title itself: running rows end with
-        // an icon attachment that carries no foreground colour.
-        let titleColor = title.attribute(.foregroundColor, at: itemTitle.titleRange.location, effectiveRange: nil)
+        // an icon attachment that carries no foreground colour. An untitled
+        // event has an empty title range, so fall back to the start of the row.
+        let titleRange = itemTitle.titleRange
+        let colorIndex = titleRange.length > 0 && titleRange.location < title.length ? titleRange.location : 0
+        let titleColor = title.attribute(.foregroundColor, at: colorIndex, effectiveRange: nil)
         let isDimmed = (titleColor as? NSColor) == NSColor.disabledControlTextColor
         let paragraphStyle = itemTitle.paragraphStyle
 

@@ -20,7 +20,8 @@ func makeFakeEvent(
     lastModifiedDate: Date? = nil,
     calendarOpenURL: URL? = nil,
     attendees: [MBEventAttendee] = [],
-    location: String? = nil
+    location: String? = nil,
+    title: String? = nil
 ) -> MBEvent {
     let calendar = MBCalendar(
         title: "Test Calendar",
@@ -37,7 +38,7 @@ func makeFakeEvent(
     var event = MBEvent(
         id: id,
         lastModifiedDate: lastModifiedDate ?? Date(),
-        title: "Event \(id)",
+        title: title ?? "Event \(id)",
         status: status,
         notes: nil,
         location: location,
