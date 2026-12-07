@@ -81,6 +81,9 @@ extension Defaults.Keys {
     static let showEventDetails = Key<Bool>("showEventDetails", default: false)
     static let showMeetingServiceIcon = Key<Bool>("showMeetingServiceIcon", default: true)
     static let showEventCalendarColor = Key<Bool>("showEventCalendarColor", default: true)
+    static let showEventLocation = Key<Bool>("showEventLocation", default: false)
+    static let menuEventLocationCount = Key<Int>(
+        "menuEventLocationCount", default: menuEventLocationCountLimits.min)
 
     static let declinedEventsAppereance = Key<DeclinedEventsAppereance>(
         "declinedEventsAppereance", default: .strikethrough)

@@ -151,6 +151,8 @@
 "preferences_appearance_menu_show_event_icon_value" = "icon";
 "preferences_appearance_menu_show_event_calendar_color_value" = "calendar color";
 "preferences_appearance_menu_show_event_details_value" = "details as submenu";
+"preferences_appearance_menu_show_event_location_value" = "location";
+"preferences_appearance_menu_event_location_stepper" = "max locations: %d";
 
 // MARK: - Preferences Services
 

@@ -22,6 +22,11 @@ enum statusbarEventTitleLengthLimits {
     static let max = 55
 }
 
+enum menuEventLocationCountLimits {
+    static let min = 1
+    static let max = 5
+}
+
 enum TitleTruncationRules {
     static let excludeAtEnds = CharacterSet.whitespacesAndNewlines
 }

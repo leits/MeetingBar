@@ -281,6 +281,8 @@ struct MenuSection: View {
     @Default(.showMeetingServiceIcon) var showMeetingServiceIcon
     @Default(.showEventCalendarColor) var showEventCalendarColor
     @Default(.showTimelineInMenu) var showTimelineInMenu
+    @Default(.showEventLocation) var showEventLocation
+    @Default(.menuEventLocationCount) var menuEventLocationCount
 
     var body: some View {
         Section(header: Text("preferences_appearance_menu_title".loco())) {
@@ -307,6 +309,28 @@ struct MenuSection: View {
                 preferenceLabel("preferences_appearance_menu_show_event_details_value"),
                 isOn: $showEventDetails
             )
+            Toggle(
+                preferenceLabel("preferences_appearance_menu_show_event_location_value"),
+                isOn: $showEventLocation
+            )
+
+            HStack {
+                Spacer()
+                Stepper(
+                    value: $menuEventLocationCount,
+                    in: menuEventLocationCountLimits.min ... menuEventLocationCountLimits.max,
+                    step: 1
+                ) {
+                    Text(
+                        "preferences_appearance_menu_event_location_stepper".loco(
+                            menuEventLocationCount)
+                    )
+                    .monospacedDigit()
+                }
+                .fixedSize()
+            }
+            .padding(.leading, 16)
+            .disabled(!showEventLocation)
         }
 
         Section {

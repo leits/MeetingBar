@@ -385,6 +385,47 @@ final class MenuBuilderTests: BaseTestCase {
         )
     }
 
+    func testMeetingSummaryShowsFormattedLocationWhenEnabled() {
+        let now = Date()
+        let event = makeFakeEvent(
+            id: "rooms",
+            start: now.addingTimeInterval(300),
+            end: now.addingTimeInterval(1800),
+            location: "Room North (8) [Video], Room South (4) [Video]"
+        )
+        var state = StatusBarMenuState()
+        state.settings = .empty
+        state.settings.menu.showEventLocation = true
+        state.settings.menu.eventLocationCount = 1
+
+        let presentation = MenuBuilder(target: Dummy(), state: state, now: now)
+            .meetingSummaryPresentation(for: event)
+
+        XCTAssertEqual(presentation.location, "Room North (8) [Video] +1")
+        XCTAssertGreaterThan(
+            MeetingSummaryView.preferredHeight(for: presentation),
+            MeetingSummaryView.preferredHeight
+        )
+    }
+
+    func testMeetingSummaryHidesLocationWhenDisabled() {
+        let now = Date()
+        let event = makeFakeEvent(
+            id: "rooms-off",
+            start: now.addingTimeInterval(300),
+            end: now.addingTimeInterval(1800),
+            location: "Room A"
+        )
+        var state = StatusBarMenuState()
+        state.settings = .empty
+
+        let presentation = MenuBuilder(target: Dummy(), state: state, now: now)
+            .meetingSummaryPresentation(for: event)
+
+        XCTAssertNil(presentation.location)
+        XCTAssertEqual(MeetingSummaryView.preferredHeight(for: presentation), MeetingSummaryView.preferredHeight)
+    }
+
     func testMeetingSummaryKeepsEventTitleWhenStatusBarUsesGenericTitle() {
         let now = Date()
         let event = makeFakeEvent(
@@ -902,6 +943,38 @@ final class MenuBuilderEventItemTests: BaseTestCase {
         XCTAssertNotNil(
             underline,
             "pending event should be underlined when setting is .show_underlined")
+    }
+
+    func test_eventRowShowsLocationLineWhenEnabled() throws {
+        Defaults[.showEventLocation] = true
+        Defaults[.menuEventLocationCount] = 2
+        defer {
+            Defaults.reset(.showEventLocation, .menuEventLocationCount)
+        }
+        let event = makeFakeEvent(
+            id: "ROW-LOC",
+            start: Date().addingTimeInterval(600),
+            end: Date().addingTimeInterval(1200),
+            location: "Room A, Room B, Room C"
+        )
+
+        let item = try XCTUnwrap(buildItem(event: event))
+        let title = try XCTUnwrap(item.attributedTitle?.string)
+
+        XCTAssertTrue(title.hasSuffix("\n\tRoom A, Room B +1"), title)
+    }
+
+    func test_eventRowHasNoLocationLineByDefault() throws {
+        let event = makeFakeEvent(
+            id: "ROW-NOLOC",
+            start: Date().addingTimeInterval(600),
+            end: Date().addingTimeInterval(1200),
+            location: "Room A"
+        )
+
+        let item = try XCTUnwrap(buildItem(event: event))
+
+        XCTAssertFalse(item.attributedTitle?.string.contains("Room A") ?? true)
     }
 
     /// showEventDetails == true ⇒ submenu with title/status exists
