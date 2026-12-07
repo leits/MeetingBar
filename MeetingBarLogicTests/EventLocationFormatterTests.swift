@@ -40,5 +40,7 @@ final class EventLocationFormatterTests: XCTestCase {
 
     func testNewlinesAreFlattened() {
         XCTAssertEqual(EventLocationFormatter.format("Room\nA", maxEntries: 1), "Room A")
+        XCTAssertEqual(EventLocationFormatter.format("Room\r\nA", maxEntries: 1), "Room A")
+        XCTAssertNil(EventLocationFormatter.format("\r\n", maxEntries: 1))
     }
 }

@@ -17,7 +17,9 @@ enum EventLocationFormatter {
         guard let rawLocation else { return nil }
 
         let entries = rawLocation
-            .replacingOccurrences(of: "\n", with: " ")
+            .components(separatedBy: .newlines)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
             .split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespaces) }
             .filter { !$0.isEmpty }

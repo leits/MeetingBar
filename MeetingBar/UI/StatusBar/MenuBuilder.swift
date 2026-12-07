@@ -616,7 +616,7 @@ struct MenuBuilder {
         let eventItem = makeBaseEventItem(event: event, title: itemTitle.plain)
 
         applyEventItemAppearance(eventItem, event: event, title: itemTitle)
-        appendLocationLine(to: eventItem, event: event, paragraphStyle: itemTitle.paragraphStyle)
+        appendLocationLine(to: eventItem, event: event, title: itemTitle)
         eventItem.representedObject = event
         configureEventDetails(
             for: eventItem,
@@ -657,15 +657,20 @@ struct MenuBuilder {
     private func appendLocationLine(
         to item: NSMenuItem,
         event: MBEvent,
-        paragraphStyle: NSParagraphStyle?
+        title itemTitle: EventItemTitle
     ) {
         guard let location = menuLocation(for: event),
-              let title = item.attributedTitle
+              let title = item.attributedTitle,
+              itemTitle.titleRange.length > 0,
+              itemTitle.titleRange.location < title.length
         else { return }
 
         // Past, declined or otherwise inactive rows dim the location as well.
-        let titleColor = title.attribute(.foregroundColor, at: max(0, title.length - 1), effectiveRange: nil)
+        // Read the colour from the event title itself: running rows end with
+        // an icon attachment that carries no foreground colour.
+        let titleColor = title.attribute(.foregroundColor, at: itemTitle.titleRange.location, effectiveRange: nil)
         let isDimmed = (titleColor as? NSColor) == NSColor.disabledControlTextColor
+        let paragraphStyle = itemTitle.paragraphStyle
 
         var attributes: [NSAttributedString.Key: Any] = [
             .font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize),

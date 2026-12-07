@@ -964,6 +964,29 @@ final class MenuBuilderEventItemTests: BaseTestCase {
         XCTAssertTrue(title.hasSuffix("\n\tRoom A, Room B +1"), title)
     }
 
+    func test_runningInactiveEventRowDimsLocationLine() throws {
+        Defaults[.showEventLocation] = true
+        Defaults[.showPendingEvents] = .show_inactive
+        defer {
+            Defaults.reset(.showEventLocation, .showPendingEvents)
+        }
+        let now = Date()
+        let event = makeFakeEvent(
+            id: "ROW-RUNNING-PENDING",
+            start: now.addingTimeInterval(-600),
+            end: now.addingTimeInterval(1200),
+            participationStatus: .pending,
+            location: "Room A"
+        )
+
+        let item = try XCTUnwrap(buildItem(event: event, now: now))
+        let title = try XCTUnwrap(item.attributedTitle)
+        let color = title.attribute(.foregroundColor, at: title.length - 1, effectiveRange: nil) as? NSColor
+
+        XCTAssertTrue(title.string.hasSuffix("\n\tRoom A"), title.string)
+        XCTAssertEqual(color, NSColor.disabledControlTextColor)
+    }
+
     func test_eventRowHasNoLocationLineByDefault() throws {
         let event = makeFakeEvent(
             id: "ROW-NOLOC",
