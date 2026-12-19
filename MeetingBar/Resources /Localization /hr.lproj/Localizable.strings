@@ -39,7 +39,7 @@
 "preferences_general_shortcut_create_meeting" = "Stvori sastanak:";
 "preferences_general_shortcut_join_next" = "Pridruži se sljedećem sastanku:";
 "preferences_general_shortcut_join_from_clipboard" = "Pridruži se sastanku iz međuspremnika:";
-"preferences_general_shortcut_toggle_meeting_name_visibility" = "Uključi/isključi prikaz naslova u traci stanja:";
+"preferences_general_shortcut_toggle_meeting_name_visibility" = "Uključi/Isključi prikaz naslova u traci stanja:";
 "preferences_general_meeting_bar_description" = "MeetingBar je aplikacija otvorenog koda\na autor aplikacije je Andrii Leitsius 🇺🇦\nZa jednostavnije održavanje sastanaka online";
 "preferences_general_external_contact" = "Kontakt";
 "preferences_general_patron_title" = "Postani pokrovitelj";
@@ -92,7 +92,7 @@
 "preferences_appearance_menu_time_format_12_hour_value" = "12 sati (AM/PM)";
 "preferences_appearance_menu_time_format_24_hour_value" = "24 sata";
 "preferences_appearance_menu_show_event_title" = "Prikaži događaj:";
-"preferences_appearance_menu_show_event_end_time_value" = "Vrijeme kraja";
+"preferences_appearance_menu_show_event_end_time_value" = "vrijeme kraja";
 "preferences_appearance_menu_show_event_icon_value" = "ikona";
 "preferences_appearance_menu_show_event_details_value" = "detalji kao podizbornik";
 
@@ -153,7 +153,7 @@
 "preferences_advanced_wrong_location_title" = "Krivo mjesto";
 "preferences_advanced_wrong_location_message" = "Odaberi mapu Korisnici → Medijateka → Application Scripts → leits.MeetingBar";
 "preferences_advanced_wrong_location_button" = "Razumijem!";
-"preferences_advanced_regex_title" = "Prilagođen regularni izrazi za poveznicu sastanka";
+"preferences_advanced_regex_title" = "Prilagođen regularni izrazi za poveznicu za sastanak";
 "preferences_advanced_regex_add_button" = "Dodaj regularni izraz";
 "preferences_advanced_regex_edit_button" = "uredi";
 "preferences_advanced_regex_new_title" = "Upiši regularni izraz";
@@ -188,7 +188,7 @@
 "status_bar_submenu_attendees_you" = "%@ (ti)";
 "status_bar_submenu_attendees_status_tentative" = " [provizorno]";
 "status_bar_submenu_attendees_status_unknown" = " [?]";
-"status_bar_submenu_copy_meeting_link" = "Kopiraj poveznicu na sastanak";
+"status_bar_submenu_copy_meeting_link" = "Kopiraj poveznicu za sastanak";
 "status_bar_submenu_dismiss_meeting" = "Raspusti sastanak";
 "status_bar_submenu_undismiss_meeting" = "Ukloni raspuštanje";
 "status_bar_submenu_email_attendees" = "Pošalji e -mail sudionicima";
@@ -331,7 +331,7 @@
 "preferences_advanced_regex_test_match" = "Podudara se s %@";
 "preferences_advanced_regex_test_no_match" = "Nema podudaranja";
 "preferences_advanced_regex_test_placeholder" = "Zalijepi tekst primjera događaja";
-"preferences_advanced_regex_test_title" = "Testiraj regularni izraz poveznice sastanka";
+"preferences_advanced_regex_test_title" = "Testiraj regularni izraz poveznice za sastanak";
 "preferences_calendar_source_title" = "Izvor kalendara";
 "preferences_configure_browsers_help" = "Dodaj prilagođene preglednike, profile ili aplikacije za otvaranje poveznica za sastanke.";
 "preferences_meeting_opening_behavior_title" = "Otvori poveznice za sastanak";
@@ -370,8 +370,8 @@
 "status_bar_join_with_other_link" = "Pridruži se drugom poveznicom";
 "timeline_accessibility_label" = "Vremenska crta s %d događaja";
 "fullscreen_notification_dismiss_action" = "Odbaci";
-"shared_fullscreen_notification_without_link_toggle" = "Također prikaži obavijesti u cjeloekranskom prikazu za događaje bez poveznica na sastanke";
-"shared_fullscreen_notification_without_link_help" = "Događaji bez poveznica na sastanke se prikazuju u cjeloekranskom podsjetniku samo s radnjom „Odbaci”.";
+"shared_fullscreen_notification_without_link_toggle" = "Također prikaži cjeloekranska upozorenja za događaje bez poveznica za sastanke";
+"shared_fullscreen_notification_without_link_help" = "Događaji bez poveznica za sastanke se prikazuju u cjeloekranskom podsjetniku samo s radnjom „Odbaci”.";
 "preferences_advanced_script_link_only_help" = "Pokreće se samo za događaje s poveznicama za sastanke.";
 "preferences_meeting_opening_mode_google_meet_pwa" = "Google Meet PWA (Chrome)";
 "preferences_meeting_opening_mode_google_meet_pwa_help" = "Otvara Google Meet putem instaliranog Chrome PWA-a kada je dostupan. U suprotnom se koristi preglednik.";
@@ -406,6 +406,6 @@
 "onboarding_essentials_description" = "Odaberi nekoliko standardnih postavki za otvaranje sastanaka i pridržavanje termina.";
 "onboarding_essentials_hint" = "Svaki detalj možeš podesiti kasnije u postavkama.";
 "onboarding_start_using" = "Počni koristiti MeetingBar";
-"preferences_advanced_script_hooks_help" = "Skripta za početak događaja se također pokreću za događaje bez poveznica na sastanke. Skripta za pridruživanje se pokreću samo prilikom pridruživanja sastanku.";
+"preferences_advanced_script_hooks_help" = "Skripta za početak događaja se također pokreću za događaje bez poveznica za sastanke. Skripta za pridruživanje se pokreću samo prilikom pridruživanja sastanku.";
 "preferences_meeting_opening_mode_tuple_app" = "Aplikacija Tuple";
 "changelog_full_release_notes" = "Potpune bilješke o izdanju na GitHubu";
