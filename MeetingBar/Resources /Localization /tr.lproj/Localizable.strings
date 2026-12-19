@@ -64,7 +64,7 @@
 "preferences_appearance_status_bar_title_dot_value" = "nokta (•)";
 "preferences_appearance_status_bar_title_hide_value" = "gizle";
 "preferences_appearance_status_bar_title_shorten_stepper" = "%d karakterle kısıtla";
-"preferences_appearance_status_bar_time_title" = "Zaman";
+"preferences_appearance_status_bar_time_title" = "Saati göster";
 "preferences_appearance_status_bar_time_show_value" = "göster";
 "preferences_appearance_status_bar_next_event_stepper" = "%d dakika";
 "preferences_appearance_menu_title" = "Menü";
@@ -79,8 +79,8 @@
 
 // MARK: - Preferences Services
 
-"preferences_services_link_meeting_title" = "Tüm toplantıları şununla aç";
-"preferences_services_link_service_title" = "%@ bağlantıyı şurada aç";
+"preferences_services_link_meeting_title" = "Toplantı bağlantıları için varsayılan tarayıcı";
+"preferences_services_link_service_title" = "%@";
 "preferences_services_create_meeting_title" = "Toplantıları şununla oluştur";
 "preferences_services_create_meeting_custom_url_value" = "Özel bağlantı";
 "preferences_services_create_meeting_custom_url_placeholder" = "Lütfen geçerli bir bağlantı girin (http:// veya https://)";
@@ -102,7 +102,7 @@
 "preferences_bookmarks_new_bookmark_already_exist" = "%@ zaten bu linkte/telefon numarası:\n%@";
 "preferences_bookmarks_new_bookmark_error_title" = "Yer imi eklenemedi";
 "preferences_calendars_provider_gcalendar_change_account" = "Google Hesabını Değiştir";
-"preferences_advanced_apple_script_checkmark" = "Toplantıya katıldığında AppleScript çalıştır";
+"preferences_advanced_apple_script_checkmark" = "Katılırken AppleScript çalıştır";
 "preferences_advanced_save_script_button" = "Scripti kaydet";
 "preferences_advanced_wrong_location_message" = "Lütfen User → Library → Application Scripts → leits.MeetingBar klasörünü seçin";
 "preferences_advanced_wrong_location_button" = "Anladım!";
@@ -147,11 +147,11 @@
 
 "calendars_screen_select_calendar_title" = "En az bir takvim seçin";
 "access_screen_access_denied_relaunch_title" = "Sonra uygulamayı manuel olarak açın ve kuruluma devam edin.";
-"access_screen_provider_picker_label" = "Takvim sağlayıcısı seçin";
-"access_screen_provider_macos_data_source" = "MacOS Takvim uygulamasından veri alın";
-"access_screen_provider_macos_number_of_accounts" = "Bağlı hesap sayısı";
-"access_screen_provider_gcalendar_data_source" = "Verileri doğrudan Google Takvim'den alın";
-"access_screen_provider_gcalendar_number_of_accounts" = "Yalnızca bir Google hesabı";
+"access_screen_provider_picker_label" = "Takvim kaynağını seçin";
+"access_screen_provider_macos_data_source" = "Veri kaynağı olarak macOS Takvim uygulamasını kullanır";
+"access_screen_provider_macos_number_of_accounts" = "Yapılandırılmış tüm hesaplar: iCloud, Google, Exchange, CalDAV ve diğerleri";
+"access_screen_provider_gcalendar_data_source" = "Google Calendar API üzerinden doğrudan bağlanır";
+"access_screen_provider_gcalendar_number_of_accounts" = "Aynı anda tek bir Google hesabı";
 "access_screen_try_again" = "Tekrar deneyin";
 "shared_send_notification_no_alert_style_tip" = "Not: Bildirimler Banner'lara ayarlanmıştır, bu nedenle kaybolmadan önce kısa bir süre görünürler. Siz kapatana kadar ekranda kalmalarını sağlamak için macOS bildirim ayarlarınızda Uyarılar'a geçin.";
 
@@ -208,7 +208,7 @@
 
 // MARK: - Preferences Services Browsers Configuration
 
-"preferences_configure_browsers_button" = "Tarayıcı konfigurasyonu";
+"preferences_configure_browsers_button" = "Tarayıcıları Yapılandır…";
 "preferences_services_link_default_browser_value" = "Varsayılan tarayıcı";
 "preferences_configure_browsers_add_button_all_system_title" = "Tüm sistem tarayıcıları";
 "preferences_configure_browsers_modal_add_browser_name" = "Adı";
@@ -222,7 +222,7 @@
 
 // MARK: - Preferences Advanced
 
-"preferences_advanced_setting_warning" = "⚠️ Sadece ne yaptğınızı biliyorsanız, bu ayarları kullanın";
+"preferences_advanced_setting_warning" = "Bu ayarlar ileri düzey kullanıcılar içindir.";
 "preferences_advanced_apple_script_placeholder" = "# scriptinizi buraya yazın\ntell application \"Music\" to pause";
 "preferences_advanced_test_script_on_next_event" = "Bir sonraki etkinlikte test edin";
 "preferences_advanced_edit_script" = "Komut dosyasını düzenle";
@@ -235,7 +235,7 @@
 
 // MARK: - Preferences Calendars
 
-"preferences_calendars_select_calendars_title" = "Etkinlikleri durum çubuğunda göstermek için takvim seçin";
+"preferences_calendars_select_calendars_title" = "Menü çubuğunda toplantıları gösterilecek takvimleri seçin";
 "status_bar_section_join_current_meeting" = "Mevcut toplantıya katıl";
 "store_patronage_restore_success_message" = "Geri yüklendi";
 "store_patronage_purchase_store_product_not_available_message" = "Ürün mevcut mağazada bulunmamaktadır";
@@ -245,7 +245,7 @@
 "status_bar_submenu_undismiss_meeting" = "İşten çıkarmayı kaldır";
 "status_bar_submenu_open_in_fantastical" = "Fantastical'da aç";
 "status_bar_show_meeting_names" = "Toplantı başlığını göster";
-"status_bar_event_status_in" = "%@";
+"status_bar_event_status_in" = "%@ sonra";
 "status_bar_submenu_open_in_calendar" = "Takvim uygulamasında aç";
 "access_screen_access_screen_access_denied_go_to_title" = "Git";
 "status_bar_event_status_now" = "şu an (%@ kaldı)";
@@ -290,17 +290,17 @@
 "preferences_appearance_status_bar_ongoing_time_immediate_value" = "başladıktan sonra gizle";
 "preferences_appearance_status_bar_ongoing_time_ten_after_value" = "başladıktan 10 dakika sonra gizle";
 "preferences_appearance_status_bar_ongoing_time_ten_before_next_value" = "bir sonraki etkinlikten 10 dakika önce gizle";
-"access_screen_provider_authorization_cancelled" = "Yetkilendirme iptal edildi. Takviminizi bağlamak için tekrar deneyin.";
+"access_screen_provider_authorization_cancelled" = "Yetkilendirme iptal edildi. Takviminizi bağlamak için yeniden deneyin.";
 "general_end_of_event_notification_toggle" = "Etkinlik sona erdiğinde bildirim gönder";
 "general_refresh" = "Yenile";
 "general_when_event_ends" = "etkinlik sona erdiğinde";
 "message_clipboard_empty_text" = "Pano boş olduğu için toplantı başlatılamıyor.";
 "message_clipboard_empty_title" = "Pano boş";
 "message_clipboard_invalid_text" = "Panoda toplantı bağlantısı olmadığı için toplantı başlatılamıyor.";
-"message_clipboard_invalid_title" = "Geçersiz URL";
+"message_clipboard_invalid_title" = "Geçerli bağlantı yok";
 "message_event_script_execution_failed_text" = "%@ içindeki betik başarısız oldu: %@";
-"message_event_script_execution_failed_title" = "AppleScript çalıştırma başarısız";
-"message_event_script_file_missing_text" = "eventStartScript.scpt dosyası %@ içinde mevcut değil.";
+"message_event_script_execution_failed_title" = "AppleScript çalıştırılamadı";
+"message_event_script_file_missing_text" = "eventStartScript.scpt dosyası %@ içinde yok.";
 "message_event_script_file_missing_title" = "AppleScript dosyası bulunamadı";
 "message_google_account_connected_text" = "%@ bağlandı";
 "message_google_account_connected_title" = "Google Hesabı bağlandı";
@@ -308,16 +308,16 @@
 "onboarding_apple_calendar_title" = "macOS Takvim uygulaması";
 "onboarding_authorization_apple_description" = "MeetingBar'ın bu Mac'teki Takvim uygulamasından etkinlikleri okumasına izin verin.";
 "onboarding_authorization_google_description" = "Tarayıcınızda Google girişini tamamlayın, ardından MeetingBar'a dönün.";
-"onboarding_authorization_title" = "Takvim erişimini doğrula";
+"onboarding_authorization_title" = "Takvim erişimini doğrulayın";
 "onboarding_authorization_waiting" = "Yetkilendirme bekleniyor…";
-"onboarding_calendar_selection_description" = "Toplantıları MeetingBar'da görünmesi gereken takvimleri seçin.";
-"onboarding_calendar_selection_empty" = "Takvim bulunamadı. Yenileyin veya takvim hesaplarınızı kontrol edin.";
+"onboarding_calendar_selection_description" = "Toplantıları MeetingBar'da görünecek takvimleri seçin.";
+"onboarding_calendar_selection_empty" = "Takvim bulunamadı. Yenileyin ya da takvim hesaplarınızı denetleyin.";
 "onboarding_calendar_selection_permission" = "Takvim izni gerekli. Sistem Ayarları'nda erişim verin, ardından yenileyin.";
 "onboarding_calendar_selection_reconnect" = "Google Takvim'in yeniden bağlanması gerekiyor.";
-"onboarding_calendar_selection_title" = "Takvim seç";
+"onboarding_calendar_selection_title" = "Takvimleri seçin";
 "onboarding_calendar_source_description" = "MeetingBar'ın takvim verilerini nasıl okuyacağını seçin. Her iki seçenek de Google takvimlerini içerebilir.";
 "onboarding_calendar_source_title" = "Takvim kaynağınızı seçin";
-"onboarding_choose_different_source" = "Farklı kaynak seç";
+"onboarding_choose_different_source" = "Başka bir kaynak seçin";
 "onboarding_continue" = "Devam";
 "onboarding_done" = "Bitti";
 "onboarding_google_calendar_description" = "MeetingBar'ı macOS Takvim uygulaması kullanmadan doğrudan Google Takvim'e bağlar.";
@@ -328,24 +328,24 @@
 "onboarding_welcome_description" = "MeetingBar, bir sonraki toplantınızı doğrudan menü çubuğundan görmenize ve katılmanıza yardımcı olur.";
 "onboarding_welcome_title" = "MeetingBar'a Hoş Geldiniz";
 "preferences_advanced_regex_duplicate_error" = "Bu düzenli ifade zaten mevcut.";
-"preferences_advanced_regex_test_button" = "Regex'i test et";
+"preferences_advanced_regex_test_button" = "Düzenli ifadeyi sına";
 "preferences_advanced_regex_test_match" = "%@ eşleşti";
 "preferences_advanced_regex_test_no_match" = "Eşleşme yok";
 "preferences_advanced_regex_test_placeholder" = "Örnek etkinlik metni yapıştırın";
-"preferences_advanced_regex_test_title" = "Toplantı bağlantısı regex'ini test et";
+"preferences_advanced_regex_test_title" = "Toplantı bağlantısı düzenli ifadesini sına";
 "preferences_calendar_source_title" = "Takvim Kaynağı";
 "preferences_configure_browsers_help" = "Toplantı bağlantılarını açmak için özel tarayıcı, profil veya uygulama ekleyin.";
 "preferences_meeting_opening_behavior_title" = "Toplantı bağlantılarını aç";
 "preferences_notifications_alerts_title" = "Toplantı Uyarıları";
 "preferences_notifications_automation_title" = "Otomatik Katılım";
 "preferences_section_apple_script_hooks_title" = "AppleScript Kancaları";
-"preferences_section_create_title" = "Toplantı oluştur";
+"preferences_section_create_title" = "Toplantı oluşturma";
 "preferences_section_general_settings_title" = "Genel Ayarlar";
-"preferences_section_regex_filters_title" = "Regex Filtreleri";
+"preferences_section_regex_filters_title" = "Düzenli İfade Süzgeçleri";
 "preferences_section_shortcuts_title" = "Klavye Kısayolları";
 "preferences_services_link_default_help" = "Sağlayıcıya özgü geçersiz kılma ayarlanmadığında bu tarayıcı kullanılır.";
 "preferences_services_link_overrides_help" = "Bu seçimler her toplantı hizmeti için varsayılan tarayıcıyı geçersiz kılar.";
-"preferences_services_link_overrides_title" = "Sağlayıcı geçersiz kılmaları";
+"preferences_services_link_overrides_title" = "Hizmete özel açma";
 "preferences_status_copy_diagnostics" = "Tanılamayı kopyala";
 "preferences_status_open_calendar_settings" = "Takvim Ayarlarını Aç";
 "preferences_status_reconnect" = "Yeniden bağlan";
@@ -358,15 +358,15 @@
 "preferences_tab_meeting_opening" = "Toplantı Bağlantıları";
 "preferences_tab_menu_bar" = "Görünüm ve Etkinlikler";
 "preferences_tab_notifications" = "Bildirimler";
-"status_bar_control_actions" = "Toplantı eylemleri";
+"status_bar_control_actions" = "Diğer eylemler";
 "status_bar_control_auth_required" = "Google Takvim'in yeniden bağlanması gerekiyor";
 "status_bar_control_grant_permission" = "Takvim İzni Ver";
-"status_bar_control_no_calendars" = "Takvim seçilmedi";
+"status_bar_control_no_calendars" = "Seçili takvim yok";
 "status_bar_control_no_upcoming" = "Yaklaşan toplantı yok";
 "status_bar_control_permission_required" = "Takvim izni gerekli";
 "status_bar_control_reconnect" = "Google Takvim'i yeniden bağla";
 "status_bar_control_refresh_failed" = "Takvim yenilemesi başarısız";
-"status_bar_control_select_calendars" = "Tercihlerde Takvim Seç";
+"status_bar_control_select_calendars" = "Tercihlerden Takvim Seçin";
 "status_bar_control_stale" = "Takvim yenilemesi başarısız — son bilinen veriler gösteriliyor";
 "status_bar_join_with_other_link" = "Başka bağlantıyla katıl";
 "timeline_accessibility_label" = "%d etkinlikli zaman çizelgesi";
@@ -375,16 +375,16 @@
 "shared_fullscreen_notification_without_link_help" = "Toplantı bağlantısı olmayan etkinlikler yalnızca Kapat eylemiyle tam ekran hatırlatıcı gösterir.";
 "preferences_advanced_script_link_only_help" = "Yalnızca toplantı bağlantısı olan etkinlikler için çalışır.";
 "preferences_meeting_opening_mode_google_meet_pwa" = "Google Meet PWA (Chrome)";
-"preferences_meeting_opening_mode_google_meet_pwa_help" = "Mevcut olduğunda yüklü Chrome PWA aracılığıyla Google Meet'i açar. Aksi takdirde tarayıcıya geri döner.";
-"preferences_meeting_opening_mode_jitsi_app" = "Jitsi App";
+"preferences_meeting_opening_mode_google_meet_pwa_help" = "Varsa, Google Meet'i yüklü Chrome PWA üzerinden açar. Yoksa tarayıcınızı kullanır.";
+"preferences_meeting_opening_mode_jitsi_app" = "Jitsi Uygulaması";
 "preferences_meeting_opening_mode_meetinone" = "MeetInOne";
-"preferences_meeting_opening_mode_riverside_app" = "Riverside App";
-"preferences_meeting_opening_mode_slack_app" = "Slack App";
-"preferences_meeting_opening_mode_teams_app" = "Teams App";
-"preferences_meeting_opening_mode_workplace_app" = "Workplace App";
-"preferences_meeting_opening_mode_workplace_app_help" = "Mevcut olduğunda desteklenen Workplace aramalarını yerel Workchat uygulamasında açar.";
-"preferences_meeting_opening_mode_zoom_app" = "Zoom App";
-"preferences_meeting_opening_mode_zoom_web_app" = "Zoom Web App";
+"preferences_meeting_opening_mode_riverside_app" = "Riverside Uygulaması";
+"preferences_meeting_opening_mode_slack_app" = "Slack Uygulaması";
+"preferences_meeting_opening_mode_teams_app" = "Teams Uygulaması";
+"preferences_meeting_opening_mode_workplace_app" = "Workplace Uygulaması";
+"preferences_meeting_opening_mode_workplace_app_help" = "Varsa, desteklenen Workplace aramalarını yerel Workchat uygulamasında açar.";
+"preferences_meeting_opening_mode_zoom_app" = "Zoom Uygulaması";
+"preferences_meeting_opening_mode_zoom_web_app" = "Zoom Web Uygulaması";
 "preferences_meeting_opening_mode_zoom_web_app_help" = "Desteklenen Zoom toplantı bağlantılarını Zoom web istemcisinde açar.";
 "preferences_services_link_modes_help" = "Uygulama, web uygulaması ve PWA seçenekleri isteğe bağlıdır. Bir seçim yapana kadar mevcut tarayıcı davranışı değişmez.";
 "preferences_sidebar_experience" = "Deneyim";
@@ -393,3 +393,20 @@
 "status_bar_control_next_meeting" = "Sonraki toplantı";
 "preferences_appearance_events_no_meeting_link_title" = "Toplantı bağlantısı olmayan etkinlikler";
 "preferences_appearance_menu_show_event_calendar_color_value" = "takvim rengi";
+"preferences_sidebar_advanced" = "Gelişmiş";
+"preferences_appearance_status_bar_title_generic_value" = "genel başlık (Toplantı)";
+"onboarding_setup_title" = "MeetingBar Kurulumu";
+"onboarding_back" = "Geri";
+"onboarding_essentials_title" = "Günlük davranışı seçin";
+"onboarding_essentials_description" = "Toplantıları açmak ve programa uymak için birkaç varsayılan seçin.";
+"onboarding_essentials_hint" = "Her ayrıntıyı daha sonra Tercihler'den ayarlayabilirsiniz.";
+"onboarding_start_using" = "MeetingBar'ı kullanmaya başla";
+"preferences_advanced_run_script_before_event_start" = "Etkinliklerden önce AppleScript çalıştır";
+"preferences_advanced_script_save_failed_title" = "AppleScript kaydedilemiyor";
+"preferences_advanced_script_save_failed_message" = "Değişiklikleriniz korundu. Lütfen Application Scripts klasörüne erişimi denetleyip yeniden deneyin. %@";
+"preferences_advanced_script_hooks_help" = "Etkinlik başlangıcı betikleri, toplantı bağlantısı olmayan etkinlikler için de çalışır. Katılma betikleri yalnızca bir toplantıya katılırken çalışır.";
+"preferences_meeting_opening_mode_tuple_app" = "Tuple Uygulaması";
+"changelog_full_release_notes" = "GitHub'da tüm sürüm notları";
+"preferences_calendars_unavailable_title" = "Kullanılamayan seçili takvimler";
+"preferences_calendars_unavailable_help" = "Kaydedilmiş bu takvimler kullanılamıyor. Toplantıları güncellemeye devam etmek için macOS Takvim erişimini denetleyin ya da kullanılamayan seçimleri kaldırın.";
+"preferences_calendars_remove_missing" = "Kaldır";
