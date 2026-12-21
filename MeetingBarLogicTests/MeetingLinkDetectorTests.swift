@@ -214,6 +214,37 @@ final class MeetingLinkDetectorTests: XCTestCase {
         XCTAssertNil(detectMeetingLink(url), url)
     }
 
+    func testDoesNotMatchZoomHelpCenterPages() {
+        let urls = [
+            "https://support.zoom.us/hc/en-us/articles/360020187492-Zoom-for-GSuite-add-on-Troubleshooting",
+            "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060226"
+        ]
+
+        for url in urls {
+            XCTAssertNil(detectMeetingLink(url), url)
+        }
+    }
+
+    func testZoomJoinLinkBeatsLongerHelpCenterLink() {
+        // Zoom for Google Workspace add-on text (#1068): the unwrapped help link
+        // is a longer zoom.us URL than the join link and used to win on length.
+        let link = MeetingLinkDetector.detect(
+            location: nil,
+            eventURL: nil,
+            notes: """
+            Zoom for G Suite Add-On Help <https://www.google.com/url?q=https://support.zoom.us/hc/en-us/articles/360020187492-Zoom-for-GSuite-add-on-Troubleshooting%23h_01FRGZTWJYRGRDMPQW4N041QF7>
+
+            Join Zoom Meeting:
+            https://example.zoom.us/j/12345678901?pwd=XXXX.1&jst=2
+            """,
+            calendarEmail: nil,
+            currentUserEmail: nil
+        )
+
+        XCTAssertEqual(link?.service, .zoom)
+        XCTAssertEqual(link?.url.absoluteString, "https://example.zoom.us/j/12345678901?pwd=XXXX.1&jst=2")
+    }
+
     func testDetectsCustomRegexLinkFromNotes() {
         let link = MeetingLinkDetector.detect(
             location: nil,
