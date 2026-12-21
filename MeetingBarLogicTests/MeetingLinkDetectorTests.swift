@@ -214,6 +214,59 @@ final class MeetingLinkDetectorTests: XCTestCase {
         XCTAssertNil(detectMeetingLink(url), url)
     }
 
+    func testDoesNotMatchZoomHelpCenterPages() {
+        let urls = [
+            "https://support.zoom.us/hc/en-us/articles/360020187492-Zoom-for-GSuite-add-on-Troubleshooting",
+            "https://support.zoom.com/hc/en/article?id=zm_kb&sysparm_article=KB0060226"
+        ]
+
+        for url in urls {
+            XCTAssertNil(detectMeetingLink(url), url)
+        }
+    }
+
+    func testDoesNotMatchShortNonMeetingZoomPaths() {
+        for url in ["https://zoom.us/en/", "https://zoom.us/hc/"] {
+            XCTAssertNil(detectMeetingLink(url), url)
+        }
+    }
+
+    func testMatchesKnownZoomMeetingPaths() {
+        let urls = [
+            "https://zoom.us/j/12345",
+            "https://zoom.us/s/12345",
+            "https://zoom.us/w/12345",
+            "https://zoom.us/wc/12345",
+            "https://zoom.us/ev/12345",
+            "https://zoom.us/my/username",
+            "https://zoom.us/webinar/register/12345"
+        ]
+
+        for url in urls {
+            XCTAssertEqual(detectMeetingLink(url)?.service, .zoom, url)
+        }
+    }
+
+    func testZoomJoinLinkBeatsLongerHelpCenterLink() {
+        // Zoom for Google Workspace add-on text (#1068): the unwrapped help link
+        // is a longer zoom.us URL than the join link and used to win on length.
+        let link = MeetingLinkDetector.detect(
+            location: nil,
+            eventURL: nil,
+            notes: """
+            Zoom for G Suite Add-On Help <https://www.google.com/url?q=https://support.zoom.us/hc/en-us/articles/360020187492-Zoom-for-GSuite-add-on-Troubleshooting%23h_01FRGZTWJYRGRDMPQW4N041QF7>
+
+            Join Zoom Meeting:
+            https://example.zoom.us/j/12345678901?pwd=XXXX.1&jst=2
+            """,
+            calendarEmail: nil,
+            currentUserEmail: nil
+        )
+
+        XCTAssertEqual(link?.service, .zoom)
+        XCTAssertEqual(link?.url.absoluteString, "https://example.zoom.us/j/12345678901?pwd=XXXX.1&jst=2")
+    }
+
     func testDetectsCustomRegexLinkFromNotes() {
         let link = MeetingLinkDetector.detect(
             location: nil,

@@ -213,12 +213,12 @@ extension MeetingProvider {
                 icon: "google_duo_icon",
                 pattern: #"https?://duo\.app\.goo\.gl/[^\s]*"#),
 
-            // Zoom (web)
+            // Zoom (web). Match known meeting paths, not arbitrary short paths.
             make(
                 .zoom,
                 icon: "zoom_icon",
                 pattern:
-                    #"https:\/\/(?:[a-zA-Z0-9-.]+)?zoom(-x)?\.(?:us|com|com\.cn|de)\/(?:my|[a-z]{1,2}|webinar)\/[-a-zA-Z0-9()@:%_\+.~#?&=\/]*"#,
+                    #"https:\/\/(?:[a-zA-Z0-9-.]+)?zoom(-x)?\.(?:us|com|com\.cn|de)\/(?:my|j|s|w|wc|ev|webinar)\/[-a-zA-Z0-9()@:%_\+.~#?&=\/]*"#,
                 openingModes: [.zoomApp, .zoomWebApp]
             ),
 
