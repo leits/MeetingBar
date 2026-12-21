@@ -225,6 +225,28 @@ final class MeetingLinkDetectorTests: XCTestCase {
         }
     }
 
+    func testDoesNotMatchShortNonMeetingZoomPaths() {
+        for url in ["https://zoom.us/en/", "https://zoom.us/hc/"] {
+            XCTAssertNil(detectMeetingLink(url), url)
+        }
+    }
+
+    func testMatchesKnownZoomMeetingPaths() {
+        let urls = [
+            "https://zoom.us/j/12345",
+            "https://zoom.us/s/12345",
+            "https://zoom.us/w/12345",
+            "https://zoom.us/wc/12345",
+            "https://zoom.us/ev/12345",
+            "https://zoom.us/my/username",
+            "https://zoom.us/webinar/register/12345"
+        ]
+
+        for url in urls {
+            XCTAssertEqual(detectMeetingLink(url)?.service, .zoom, url)
+        }
+    }
+
     func testZoomJoinLinkBeatsLongerHelpCenterLink() {
         // Zoom for Google Workspace add-on text (#1068): the unwrapped help link
         // is a longer zoom.us URL than the join link and used to win on length.
