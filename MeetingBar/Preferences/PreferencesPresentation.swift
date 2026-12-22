@@ -277,6 +277,26 @@ enum SystemDefaultBrowserSelection {
     static func normalized(_ browser: Browser) -> Browser {
         browser.path.isEmpty ? systemDefaultBrowser : browser
     }
+
+    /// Options for an app-wide browser picker. A configured browser with an
+    /// empty path would also open the system default browser, and selecting it
+    /// would immediately show as the system default, so it is not offered as a
+    /// separate choice. Per-provider pickers keep their own options, because
+    /// there an empty path can be a legacy app sentinel.
+    static func options(configured: [Browser], selected: Browser) -> [Browser] {
+        BrowserPickerOptions.make(
+            configured: configured.filter { !$0.path.isEmpty },
+            selected: normalized(selected)
+        )
+    }
+
+    /// Label for a browser in an app-wide picker. The system default entry is
+    /// localized on each call, so it follows the current app language.
+    static func displayName(_ browser: Browser) -> String {
+        browser.path.isEmpty
+            ? "preferences_services_link_default_browser_value".loco()
+            : browser.name
+    }
 }
 
 enum BrowserPickerOptions {

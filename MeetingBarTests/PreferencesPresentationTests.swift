@@ -336,6 +336,36 @@ final class PreferencesPresentationTests: XCTestCase {
         XCTAssertEqual(SystemDefaultBrowserSelection.normalized(safari), safari)
     }
 
+    func testSystemDefaultBrowserOptionsSkipEmptyPathAliases() {
+        let safari = Browser(
+            name: "Safari",
+            path: "/Applications/Safari.app"
+        )
+        let emptyPathAlias = Browser(name: "My Default", path: "")
+
+        XCTAssertEqual(
+            SystemDefaultBrowserSelection.options(
+                configured: [emptyPathAlias, safari],
+                selected: emptyPathAlias
+            ),
+            [systemDefaultBrowser, safari]
+        )
+    }
+
+    func testSystemDefaultBrowserDisplayName() {
+        let safari = Browser(
+            name: "Safari",
+            path: "/Applications/Safari.app"
+        )
+        let legacyDefault = Browser(name: "Default Browser", path: "")
+
+        XCTAssertEqual(SystemDefaultBrowserSelection.displayName(safari), "Safari")
+        XCTAssertEqual(
+            SystemDefaultBrowserSelection.displayName(legacyDefault),
+            "preferences_services_link_default_browser_value".loco()
+        )
+    }
+
     func testRegexDraftDoesNotMutateOriginalListBeforeSave() {
         let regexes = ["meet\\.google\\.com", "zoom\\.us"]
 

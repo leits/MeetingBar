@@ -25,16 +25,16 @@ struct LinksTab: View {
     @State private var bookmark: Bookmark?
 
     private var defaultBrowserOptions: [Browser] {
-        BrowserPickerOptions.make(
+        SystemDefaultBrowserSelection.options(
             configured: allBrowser,
-            selected: SystemDefaultBrowserSelection.normalized(defaultBrowser)
+            selected: defaultBrowser
         )
     }
 
     private var createMeetingBrowserOptions: [Browser] {
-        BrowserPickerOptions.make(
+        SystemDefaultBrowserSelection.options(
             configured: allBrowser,
-            selected: SystemDefaultBrowserSelection.normalized(browserForCreateMeeting)
+            selected: browserForCreateMeeting
         )
     }
 
@@ -60,7 +60,7 @@ struct LinksTab: View {
                     selection: defaultBrowserSelection
                 ) {
                     ForEach(defaultBrowserOptions, id: \.self) { (browser: Browser) in
-                        Text(browser.name).tag(browser)
+                        Text(SystemDefaultBrowserSelection.displayName(browser)).tag(browser)
                     }
                 }
 
@@ -123,7 +123,7 @@ struct LinksTab: View {
                     selection: createMeetingBrowserSelection
                 ) {
                     ForEach(createMeetingBrowserOptions, id: \.self) { (browser: Browser) in
-                        Text(browser.name).tag(browser)
+                        Text(SystemDefaultBrowserSelection.displayName(browser)).tag(browser)
                     }
                 }
             }
