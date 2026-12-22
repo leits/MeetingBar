@@ -314,6 +314,28 @@ final class PreferencesPresentationTests: XCTestCase {
         )
     }
 
+    func testSystemDefaultBrowserSelectionReplacesLegacyPlaceholder() {
+        let legacyDefault = Browser(
+            name: "Default Browser", path: "", arguments: "", deletable: false)
+
+        let selected = SystemDefaultBrowserSelection.normalized(legacyDefault)
+
+        XCTAssertEqual(selected, systemDefaultBrowser)
+        XCTAssertEqual(
+            BrowserPickerOptions.make(configured: [], selected: selected),
+            [systemDefaultBrowser]
+        )
+    }
+
+    func testSystemDefaultBrowserSelectionKeepsCustomBrowser() {
+        let safari = Browser(
+            name: "Safari",
+            path: "/Applications/Safari.app"
+        )
+
+        XCTAssertEqual(SystemDefaultBrowserSelection.normalized(safari), safari)
+    }
+
     func testRegexDraftDoesNotMutateOriginalListBeforeSave() {
         let regexes = ["meet\\.google\\.com", "zoom\\.us"]
 

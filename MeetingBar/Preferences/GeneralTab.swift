@@ -132,7 +132,7 @@ struct PatronageAppSection: View {
                 Button {
                     Links.buymeacoffee.openInDefaultBrowser()
                 } label: {
-                    Label("Buy Me A Coffee", systemImage: "cup.and.saucer.fill")
+                    Label("preferences_general_buy_me_a_coffee".loco(), systemImage: "cup.and.saucer.fill")
                 }
                 Spacer()
             }

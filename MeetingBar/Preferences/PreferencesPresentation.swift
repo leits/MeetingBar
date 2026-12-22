@@ -267,6 +267,18 @@ enum ProviderPickerSelectionPolicy {
     }
 }
 
+enum SystemDefaultBrowserSelection {
+    /// The app-wide browser pickers store the system default browser as a
+    /// `Browser` with an empty path. Its stored name may be the old English
+    /// placeholder ("Default Browser") or a name localized in a language the
+    /// user no longer uses, so show and select the current localized system
+    /// default instead. Opening is unaffected: an empty path always opens the
+    /// macOS default browser.
+    static func normalized(_ browser: Browser) -> Browser {
+        browser.path.isEmpty ? systemDefaultBrowser : browser
+    }
+}
+
 enum BrowserPickerOptions {
     static func make(
         configured: [Browser],
