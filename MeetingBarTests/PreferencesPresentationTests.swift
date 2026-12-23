@@ -3,6 +3,7 @@
 //  MeetingBarTests
 //
 
+import Defaults
 import XCTest
 
 @testable import MeetingBar
@@ -352,17 +353,38 @@ final class PreferencesPresentationTests: XCTestCase {
         )
     }
 
-    func testSystemDefaultBrowserDisplayName() {
+    func testSystemDefaultBrowserDisplayNameFollowsAppLanguage() {
+        let oldLanguage = Defaults[.preferredLanguage]
+        defer { I18N.instance.changeLanguage(to: oldLanguage) }
         let safari = Browser(
             name: "Safari",
             path: "/Applications/Safari.app"
         )
         let legacyDefault = Browser(name: "Default Browser", path: "")
 
-        XCTAssertEqual(SystemDefaultBrowserSelection.displayName(safari), "Safari")
+        XCTAssertTrue(I18N.instance.changeLanguage(to: .english))
+        let englishLabel = SystemDefaultBrowserSelection.displayName(legacyDefault)
+
+        XCTAssertTrue(I18N.instance.changeLanguage(to: .german))
+        let germanLabel = SystemDefaultBrowserSelection.displayName(legacyDefault)
+
+        XCTAssertNotEqual(germanLabel, englishLabel)
         XCTAssertEqual(
-            SystemDefaultBrowserSelection.displayName(legacyDefault),
+            germanLabel,
             "preferences_services_link_default_browser_value".loco()
+        )
+        XCTAssertEqual(SystemDefaultBrowserSelection.displayName(safari), "Safari")
+    }
+
+    func testSystemDefaultBrowserSelectionKeepsLegacyAppSentinel() {
+        let legacyZoom = Browser(name: "Zoom", path: "")
+
+        XCTAssertFalse(SystemDefaultBrowserSelection.isSystemDefault(legacyZoom))
+        XCTAssertEqual(SystemDefaultBrowserSelection.normalized(legacyZoom), legacyZoom)
+        XCTAssertEqual(SystemDefaultBrowserSelection.displayName(legacyZoom), "Zoom")
+        XCTAssertEqual(
+            SystemDefaultBrowserSelection.options(configured: [], selected: legacyZoom),
+            [systemDefaultBrowser, legacyZoom]
         )
     }
 
