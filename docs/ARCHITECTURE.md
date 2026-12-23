@@ -108,6 +108,7 @@ MeetingBar/                         (~76 .swift files)
 │   ├── NotificationScheduler.swift — reconciles plans with UNUserNotificationCenter; owns content + action scheduling
 │   ├── NotificationActionRunner.swift    — executes fullscreen / auto-join / script; owns processed-event records
 │   ├── NotificationActionHandler.swift   — dispatches fullscreen, auto-join and event-start scripts
+│   ├── FullscreenNotificationSnoozer.swift — shows a snoozed fullscreen alert again after the chosen delay
 │   ├── NotificationResponseAction.swift  — enum of possible user actions from a delivered notification
 │   ├── NotificationCenterDelegate.swift  — UNUserNotificationCenterDelegate
 │   ├── NotificationSetup.swift           — requests UN authorization
@@ -250,6 +251,8 @@ NotificationScheduler.reconcile(events:settings:now:)   ← side-effecting servi
 
 **`NotificationActionRunner`** handles in-app actions (fullscreen, auto-join, on-start script) triggered at event start. The scheduler owns delayed `Task`s for these actions and dispatches to the runner; `NotificationRecordStore` persists processed-event records to avoid re-firing on re-reconcile.
 
+**Fullscreen notification snooze.** `FullscreenNotificationSnoozer` shows a fullscreen alert again after the delay the user picked. A snooze is bound to the exact event `id` it was created for: when the delay ends, the alert is shown only if an event with that `id` is still in the current snapshot and is not canceled. Otherwise it is dropped. That covers removed events, EventKit occurrences whose `id` changed because their start time was edited, events that left the snapshot range after midnight, and events of a provider, account or calendar that is no longer active. No other identity is accepted on purpose: EventKit's calendar item identifier is shared by a whole recurring series, so it cannot tell a rescheduled occurrence from a sibling. A rescheduled event gets a new alert from the scheduler at its new start time. Snoozes are kept in memory only.
+
 `AppModel` owns the subscription to `AppSettings.notificationChanges`. Notification preferences, dismissal writes (including calendar-refresh pruning), title privacy and language changes reconcile through that one subscription. A dismissal action writes via `AppEnvironment`; the resulting settings event invalidates presentation and reconciles notifications. Menu handlers, notification responses and AppIntents therefore use the same path, even without a status bar controller. Language is applied before notification content is regenerated. Termination cancels the subscription.
 
 `StatusBarItemController` subscribes to the model state supplied at configuration and observes display-only settings. It does not initiate notification reconciliation. The E2E tests use this same state subscription and check automatic redraws; headless settings-flow tests exercise the production `AppEnvironment.live` wiring without constructing a controller.
@@ -346,6 +349,7 @@ Long-running or delayed work must have one stored owner and an explicit cancella
 | Active provider operations | `CalendarRepository` / `EventStore` | provider switch and `stop()` call `cancelPendingOperations()` |
 | Google OAuth sign-in, token refresh, external authorization session | `GCEventStore` | sign-out, provider switch, app termination |
 | Delayed fullscreen, auto-join, and event-start script actions | `NotificationScheduler` | reconcile removes stale plans; `stop()` cancels all |
+| Snoozed fullscreen notifications | `FullscreenNotificationSnoozer` | snoozing an event again replaces its pending task; `stop()` cancels all |
 | StoreKit transaction update listener | `PatronageService` | `stop()` |
 | Lifecycle notification registrations | `LifecycleObserver` | `stop()` |
 

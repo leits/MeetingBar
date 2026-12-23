@@ -26,6 +26,19 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private let lifecycleObserver = LifecycleObserver()
     private let urlHandler = URLHandler()
     private let windowCoordinator = WindowCoordinator()
+    private lazy var fullscreenSnoozer = FullscreenNotificationSnoozer(
+        // Exact id only: see "Fullscreen notification snooze" in
+        // docs/ARCHITECTURE.md.
+        resolveEvent: { [weak self] snoozed in
+            self?.appModel?.state.events.first { $0.id == snoozed.id }
+        },
+        isScreenLocked: { [weak self] in
+            self?.appModel?.state.screenIsLocked ?? false
+        },
+        present: { [weak self] event in
+            self?.presentFullscreenNotification(for: event)
+        }
+    )
 
     private var launchTask: Task<Void, Never>?
     private var reopenRequestedDuringLaunch = false
@@ -161,7 +174,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             isScreenLocked: { [weak model] in model?.state.screenIsLocked ?? false },
             send: { [weak model] action in model?.send(action) },
             showFullscreen: { [weak self] event in
-                self?.windowCoordinator.openFullscreenNotificationWindow(event: event)
+                self?.presentFullscreenNotification(for: event)
             },
             runEventStartScript: { event in
                 runMeetingStartsScript(event: event, type: .meetingStart)
@@ -332,6 +345,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         NSApplication.shared.terminate(self)
     }
 
+    private func presentFullscreenNotification(for event: MBEvent) {
+        windowCoordinator.openFullscreenNotificationWindow(event: event) { [weak self] event, interval in
+            self?.fullscreenSnoozer.snooze(event: event, for: interval)
+        }
+    }
+
     func applicationWillTerminate(_: Notification) {
         launchTask?.cancel()
         launchTask = nil
@@ -342,6 +361,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         lifecycleObserver.stop()
         appModel?.handleWillTerminate()
         notificationScheduler.stop()
+        fullscreenSnoozer.stop()
         calendarSync?.stop()
         patronageService.stop()
     }

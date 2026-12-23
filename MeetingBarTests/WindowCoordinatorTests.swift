@@ -175,11 +175,11 @@ final class WindowCoordinatorTests: XCTestCase {
 
         XCTAssertEqual(
             FullscreenNotificationPresentation.make(for: event).actions,
-            [.dismiss, .join]
+            [.dismiss, .snooze, .join]
         )
     }
 
-    func testFullscreenPresentationShowsDismissOnlyForNoLinkEvent() {
+    func testFullscreenPresentationHidesJoinForNoLinkEvent() {
         let event = makeFakeEvent(
             id: "no-link",
             start: Date(),
@@ -190,7 +190,7 @@ final class WindowCoordinatorTests: XCTestCase {
 
         XCTAssertEqual(
             FullscreenNotificationPresentation.make(for: event).actions,
-            [.dismiss]
+            [.dismiss, .snooze]
         )
     }
 
