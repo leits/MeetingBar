@@ -3,6 +3,7 @@
 //  MeetingBarTests
 //
 
+import AppKit
 import XCTest
 
 @testable import MeetingBar
@@ -23,6 +24,39 @@ final class FullscreenNotificationSnoozerTests: BaseTestCase {
             status: status,
             withLink: withLink
         )
+    }
+
+    /// An EventKit-style event: the id embeds the start date, while
+    /// `scriptIdentifier` keeps the calendar item identifier.
+    private func eventKitEvent(
+        item: String,
+        startsIn offset: TimeInterval,
+        recurrent: Bool = false
+    ) -> MBEvent {
+        let start = now.addingTimeInterval(offset)
+        return MBEvent(
+            id: "\(item):\(Int(start.timeIntervalSince1970))",
+            scriptIdentifier: item,
+            lastModifiedDate: now,
+            title: "Event \(item)",
+            status: .confirmed,
+            notes: nil,
+            location: nil,
+            url: nil,
+            organizer: nil,
+            startDate: start,
+            endDate: start.addingTimeInterval(1800),
+            isAllDay: false,
+            recurrent: recurrent,
+            calendar: MBCalendar(
+                title: "Test Calendar", id: "cal", source: nil, email: nil, color: .black)
+        )
+    }
+
+    private var utcCalendar: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        return calendar
     }
 
     func testSnoozeOptionsMatchSystemNotificationSnoozeDurations() {
@@ -55,7 +89,7 @@ final class FullscreenNotificationSnoozerTests: BaseTestCase {
         let presented = PresentedEvents()
         let snoozer = FullscreenNotificationSnoozer(
             sleepAction: { _ in },
-            latestEvent: { _ in updated },
+            resolveEvent: { _ in updated },
             present: { presented.events.append($0) }
         )
 
@@ -70,11 +104,25 @@ final class FullscreenNotificationSnoozerTests: BaseTestCase {
         let presented = PresentedEvents()
         let snoozer = FullscreenNotificationSnoozer(
             sleepAction: { _ in },
-            latestEvent: { _ in canceled },
+            resolveEvent: { _ in canceled },
             present: { presented.events.append($0) }
         )
 
         snoozer.snooze(event: event(id: "canceled"), for: 60)
+        await snoozer.waitForPendingSnoozesForTesting()
+
+        XCTAssertTrue(presented.events.isEmpty)
+    }
+
+    func testSnoozeSkipsEventRemovedWhileSnoozed() async {
+        let presented = PresentedEvents()
+        let snoozer = FullscreenNotificationSnoozer(
+            sleepAction: { _ in },
+            resolveEvent: { _ in nil },
+            present: { presented.events.append($0) }
+        )
+
+        snoozer.snooze(event: event(id: "removed"), for: 60)
         await snoozer.waitForPendingSnoozesForTesting()
 
         XCTAssertTrue(presented.events.isEmpty)
@@ -95,38 +143,165 @@ final class FullscreenNotificationSnoozerTests: BaseTestCase {
     }
 
     func testSnoozingSameEventAgainReplacesPendingSnooze() async {
+        let gate = SleepGate()
         let presented = PresentedEvents()
         let snoozer = FullscreenNotificationSnoozer(
-            // Long snoozes really wait, so the first one is still pending when
-            // the second replaces it; short snoozes fire immediately.
+            // Only the first, long snooze waits on the gate. The gate ignores
+            // cancellation, so the superseded task reaches its cancellation
+            // check instead of exiting from the sleep.
             sleepAction: { interval in
                 if interval > 100 {
-                    try await Task.sleep(nanoseconds: 60_000_000_000)
+                    await gate.wait()
                 }
             },
             present: { presented.events.append($0) }
         )
 
-        snoozer.snooze(event: event(id: "twice"), for: 600)
+        let superseded = snoozer.snooze(event: event(id: "twice"), for: 600)
+        await gate.waitUntilWaiting()
         snoozer.snooze(event: event(id: "twice"), for: 60)
         await snoozer.waitForPendingSnoozesForTesting()
+        XCTAssertEqual(presented.events.map(\.id), ["twice"])
+
+        await gate.open()
+        _ = await superseded?.value
 
         XCTAssertEqual(presented.events.map(\.id), ["twice"])
     }
 
     func testStopCancelsPendingSnoozes() async {
+        let probe = CancellationProbe()
         let presented = PresentedEvents()
         let snoozer = FullscreenNotificationSnoozer(
-            sleepAction: { _ in try await Task.sleep(nanoseconds: 60_000_000_000) },
+            // Five seconds bounds the test if stop() ever stops cancelling.
+            sleepAction: { _ in
+                await probe.markStarted()
+                do {
+                    try await Task.sleep(nanoseconds: 5_000_000_000)
+                } catch {
+                    await probe.markCancelled()
+                    throw error
+                }
+            },
             present: { presented.events.append($0) }
         )
 
-        snoozer.snooze(event: event(id: "stopped"), for: 60)
+        let pending = snoozer.snooze(event: event(id: "stopped"), for: 60)
+        await probe.waitUntilStarted()
         snoozer.stop()
-        snoozer.snooze(event: event(id: "after-stop"), for: 60)
-        await snoozer.waitForPendingSnoozesForTesting()
+        let afterStop = snoozer.snooze(event: event(id: "after-stop"), for: 60)
+        XCTAssertNil(afterStop)
+        _ = await pending?.value
 
+        let wasCancelled = await probe.wasCancelled
+        XCTAssertTrue(wasCancelled)
         XCTAssertTrue(presented.events.isEmpty)
+    }
+
+    // MARK: - SnoozedFullscreenEventResolver
+
+    func testResolverReturnsCurrentVersionWithSameID() {
+        let snoozed = event(id: "same-id")
+        let current = event(id: "same-id", withLink: false)
+
+        XCTAssertEqual(
+            SnoozedFullscreenEventResolver.resolve(snoozed, in: [event(id: "other"), current]),
+            current
+        )
+    }
+
+    func testResolverTreatsMissingEventAsRemoved() {
+        XCTAssertNil(
+            SnoozedFullscreenEventResolver.resolve(
+                event(id: "deleted"), in: [event(id: "other")])
+        )
+    }
+
+    func testResolverFollowsEventKitEventRescheduledOnTheSameDay() {
+        let snoozed = eventKitEvent(item: "item", startsIn: 0)
+        let rescheduled = eventKitEvent(item: "item", startsIn: 3600)
+
+        XCTAssertNotEqual(snoozed.id, rescheduled.id)
+        XCTAssertEqual(
+            SnoozedFullscreenEventResolver.resolve(
+                snoozed,
+                in: [eventKitEvent(item: "other", startsIn: 0), rescheduled],
+                calendar: utcCalendar
+            ),
+            rescheduled
+        )
+    }
+
+    func testResolverDoesNotPickAnotherDayOccurrenceOfRecurringEvent() {
+        let snoozed = eventKitEvent(item: "series", startsIn: 0, recurrent: true)
+        let tomorrow = eventKitEvent(item: "series", startsIn: 86_400, recurrent: true)
+
+        XCTAssertNil(
+            SnoozedFullscreenEventResolver.resolve(
+                snoozed, in: [tomorrow], calendar: utcCalendar)
+        )
+    }
+
+    func testResolverTreatsAmbiguousSameDayMatchesAsRemoved() {
+        let snoozed = eventKitEvent(item: "series", startsIn: 0, recurrent: true)
+        let candidates = [
+            eventKitEvent(item: "series", startsIn: 1800, recurrent: true),
+            eventKitEvent(item: "series", startsIn: 3600, recurrent: true)
+        ]
+
+        XCTAssertNil(
+            SnoozedFullscreenEventResolver.resolve(
+                snoozed, in: candidates, calendar: utcCalendar)
+        )
+    }
+}
+
+/// Suspends callers until opened. Deliberately not cancellable.
+private actor SleepGate {
+    private var isOpen = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    private var observers: [CheckedContinuation<Void, Never>] = []
+
+    func wait() async {
+        guard !isOpen else { return }
+        await withCheckedContinuation { continuation in
+            waiters.append(continuation)
+            observers.forEach { $0.resume() }
+            observers.removeAll()
+        }
+    }
+
+    func waitUntilWaiting() async {
+        guard waiters.isEmpty else { return }
+        await withCheckedContinuation { observers.append($0) }
+    }
+
+    func open() {
+        isOpen = true
+        let pending = waiters
+        waiters.removeAll()
+        pending.forEach { $0.resume() }
+    }
+}
+
+private actor CancellationProbe {
+    private(set) var wasCancelled = false
+    private var hasStarted = false
+    private var startWaiters: [CheckedContinuation<Void, Never>] = []
+
+    func markStarted() {
+        hasStarted = true
+        startWaiters.forEach { $0.resume() }
+        startWaiters.removeAll()
+    }
+
+    func markCancelled() {
+        wasCancelled = true
+    }
+
+    func waitUntilStarted() async {
+        guard !hasStarted else { return }
+        await withCheckedContinuation { startWaiters.append($0) }
     }
 }
 
@@ -135,6 +310,7 @@ private final class PresentedEvents {
     var events: [MBEvent] = []
 }
 
+/// `@unchecked Sendable`: `lock` guards every access to `recorded`.
 private final class IntervalRecorder: @unchecked Sendable {
     private let lock = NSLock()
     private var recorded: [TimeInterval] = []

@@ -81,6 +81,9 @@ struct FullscreenNotification: View {
                                     .padding(.vertical, 5)
                                     .padding(.horizontal, 20)
                             }
+                            // Segmented rather than a pop-up menu: a menu opens in
+                            // its own window, which could be ordered below this
+                            // `.screenSaver`-level alert and become unreachable.
                             Picker(
                                 "fullscreen_notification_snooze_action".loco(),
                                 selection: $snoozeMinutes
@@ -95,7 +98,7 @@ struct FullscreenNotification: View {
                                 }
                             }
                             .labelsHidden()
-                            .pickerStyle(.menu)
+                            .pickerStyle(.segmented)
                             .fixedSize()
                         }
                     }

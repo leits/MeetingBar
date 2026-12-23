@@ -27,8 +27,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private let urlHandler = URLHandler()
     private let windowCoordinator = WindowCoordinator()
     private lazy var fullscreenSnoozer = FullscreenNotificationSnoozer(
-        latestEvent: { [weak self] eventID in
-            self?.appModel?.state.events.first { $0.id == eventID }
+        resolveEvent: { [weak self] snoozed in
+            guard let events = self?.appModel?.state.events else { return nil }
+            return SnoozedFullscreenEventResolver.resolve(snoozed, in: events)
         },
         isScreenLocked: { [weak self] in
             self?.appModel?.state.screenIsLocked ?? false
@@ -344,8 +345,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func presentFullscreenNotification(for event: MBEvent) {
-        windowCoordinator.openFullscreenNotificationWindow(event: event) {
-            [weak self] event, interval in
+        windowCoordinator.openFullscreenNotificationWindow(event: event) { [weak self] event, interval in
             self?.fullscreenSnoozer.snooze(event: event, for: interval)
         }
     }

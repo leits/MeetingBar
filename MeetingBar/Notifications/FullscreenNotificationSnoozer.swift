@@ -21,6 +21,37 @@ enum FullscreenNotificationSnoozeOptions {
     }
 }
 
+/// Finds the current version of a snoozed event in the latest event snapshot.
+enum SnoozedFullscreenEventResolver {
+    /// Returns `nil` when the event is no longer in the snapshot, which means
+    /// it was removed: a failed refresh keeps the previous events, so a missing
+    /// event is not a transient fetch error.
+    static func resolve(
+        _ snoozed: MBEvent,
+        in events: [MBEvent],
+        calendar: Calendar = .current
+    ) -> MBEvent? {
+        if let current = events.first(where: { $0.id == snoozed.id }) {
+            return current
+        }
+
+        // EventKit ids embed the start date, so a rescheduled occurrence comes
+        // back under a new id while keeping the calendar item identifier that
+        // `scriptIdentifier` carries. Providers whose ids survive edits have
+        // `scriptIdentifier == id` and are covered by the lookup above.
+        guard snoozed.scriptIdentifier != snoozed.id else { return nil }
+
+        // Every occurrence of a recurring series shares that identifier, so
+        // only accept a single match on the snoozed day. Anything else is
+        // ambiguous and is treated as removed rather than guessed.
+        let sameDayMatches = events.filter {
+            $0.scriptIdentifier == snoozed.scriptIdentifier
+                && calendar.isDate($0.startDate, inSameDayAs: snoozed.startDate)
+        }
+        return sameDayMatches.count == 1 ? sameDayMatches.first : nil
+    }
+}
+
 /// Shows a snoozed fullscreen notification again after the chosen delay.
 ///
 /// Snoozes live in memory only: quitting MeetingBar drops them. The system
@@ -28,7 +59,7 @@ enum FullscreenNotificationSnoozeOptions {
 @MainActor
 final class FullscreenNotificationSnoozer {
     private let sleepAction: @Sendable (TimeInterval) async throws -> Void
-    private let latestEvent: @MainActor (String) -> MBEvent?
+    private let resolveEvent: @MainActor (MBEvent) -> MBEvent?
     private let isScreenLocked: @MainActor () -> Bool
     private let present: @MainActor (MBEvent) -> Void
 
@@ -37,26 +68,31 @@ final class FullscreenNotificationSnoozer {
     private var tasks: [String: Task<Void, Never>] = [:]
     private var isStopped = false
 
+    /// - Parameter resolveEvent: Maps a snoozed event to its current version,
+    ///   or `nil` when it no longer exists. Defaults to the snoozed copy.
     init(
         sleepAction: @escaping @Sendable (TimeInterval) async throws -> Void = { seconds in
             try await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
         },
-        latestEvent: @escaping @MainActor (String) -> MBEvent? = { _ in nil },
+        resolveEvent: @escaping @MainActor (MBEvent) -> MBEvent? = { $0 },
         isScreenLocked: @escaping @MainActor () -> Bool = { false },
         present: @escaping @MainActor (MBEvent) -> Void
     ) {
         self.sleepAction = sleepAction
-        self.latestEvent = latestEvent
+        self.resolveEvent = resolveEvent
         self.isScreenLocked = isScreenLocked
         self.present = present
     }
 
-    func snooze(event: MBEvent, for interval: TimeInterval) {
-        guard !isStopped else { return }
+    /// Returns the scheduled task, or `nil` once the snoozer is stopped.
+    /// Production callers ignore it; tests await it.
+    @discardableResult
+    func snooze(event: MBEvent, for interval: TimeInterval) -> Task<Void, Never>? {
+        guard !isStopped else { return nil }
         tasks[event.id]?.cancel()
 
         let sleep = sleepAction
-        tasks[event.id] = Task { [weak self] in
+        let task = Task { [weak self] in
             do {
                 try await sleep(max(interval, 0))
             } catch {
@@ -68,6 +104,8 @@ final class FullscreenNotificationSnoozer {
                 self.fire(snoozedEvent: event)
             }
         }
+        tasks[event.id] = task
+        return task
     }
 
     func stop() {
@@ -89,11 +127,10 @@ final class FullscreenNotificationSnoozer {
         tasks[snoozedEvent.id] = nil
         guard !isStopped, !isScreenLocked() else { return }
 
-        // Prefer the current provider snapshot so an edited meeting link or
-        // time is shown. Fall back to the snoozed copy rather than drop an
-        // alert the user explicitly asked to see again.
-        let event = latestEvent(snoozedEvent.id) ?? snoozedEvent
-        guard event.status != .canceled else { return }
+        // Show the current version of the event, so an edited time or meeting
+        // link is what the user sees. An event that was removed or canceled
+        // while snoozed does not come back.
+        guard let event = resolveEvent(snoozedEvent), event.status != .canceled else { return }
         present(event)
     }
 }
