@@ -21,48 +21,13 @@ enum FullscreenNotificationSnoozeOptions {
     }
 }
 
-/// Finds the current version of a snoozed event in the latest event snapshot.
-enum SnoozedFullscreenEventResolver {
-    /// Returns `nil` when the snapshot should contain the event but does not,
-    /// which means it was removed: a failed refresh keeps the previous events,
-    /// so a missing event is not a transient fetch error.
-    static func resolve(
-        _ snoozed: MBEvent,
-        in events: [MBEvent],
-        now: Date = Date(),
-        calendar: Calendar = .current
-    ) -> MBEvent? {
-        if let current = events.first(where: { $0.id == snoozed.id }) {
-            return current
-        }
-
-        // EventKit ids embed the start date, so a rescheduled occurrence comes
-        // back under a new id while keeping the calendar item identifier that
-        // `scriptIdentifier` carries. Providers whose ids survive edits have
-        // `scriptIdentifier == id` and are covered by the lookup above.
-        if snoozed.scriptIdentifier != snoozed.id {
-            // Every occurrence of a recurring series shares that identifier,
-            // so only accept a single match on the snoozed day. Several matches
-            // are ambiguous and are treated as removed rather than guessed.
-            let sameDayMatches = events.filter {
-                $0.scriptIdentifier == snoozed.scriptIdentifier
-                    && calendar.isDate($0.startDate, inSameDayAs: snoozed.startDate)
-            }
-            if let match = sameDayMatches.first {
-                return sameDayMatches.count == 1 ? match : nil
-            }
-        }
-
-        // No current version was found. The snapshot starts at the beginning
-        // of today (`calendarDateRange`), so after midnight an event that ended
-        // yesterday is missing because it is out of range, not because it was
-        // removed: keep the snoozed copy. Otherwise the event was removed.
-        let isCoveredBySnapshot = snoozed.endDate > calendar.startOfDay(for: now)
-        return isCoveredBySnapshot ? nil : snoozed
-    }
-}
-
 /// Shows a snoozed fullscreen notification again after the chosen delay.
+///
+/// A snooze is bound to the exact event `id` it was created for. The owner
+/// resolves that `id` against the current snapshot when the delay ends, and
+/// the alert is dropped when the event is no longer there or was canceled.
+/// See "Fullscreen notification snooze" in docs/ARCHITECTURE.md for why no
+/// other identity is accepted.
 ///
 /// Snoozes live in memory only: quitting MeetingBar drops them. The system
 /// notification snooze (`SnoozeService`) is a separate flow and is not touched.
@@ -137,9 +102,9 @@ final class FullscreenNotificationSnoozer {
         tasks[snoozedEvent.id] = nil
         guard !isStopped, !isScreenLocked() else { return }
 
-        // Show the current version of the event, so an edited time or meeting
-        // link is what the user sees. An event that was removed or canceled
-        // while snoozed does not come back.
+        // Show the current version of the event, so an edited meeting link is
+        // what the user sees. An event that is no longer in the snapshot, or
+        // was canceled while snoozed, does not come back.
         guard let event = resolveEvent(snoozedEvent), event.status != .canceled else { return }
         present(event)
     }

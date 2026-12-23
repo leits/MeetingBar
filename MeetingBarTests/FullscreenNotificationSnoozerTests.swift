@@ -3,7 +3,6 @@
 //  MeetingBarTests
 //
 
-import AppKit
 import XCTest
 
 @testable import MeetingBar
@@ -24,40 +23,6 @@ final class FullscreenNotificationSnoozerTests: BaseTestCase {
             status: status,
             withLink: withLink
         )
-    }
-
-    /// An EventKit-style event: the id embeds the start date, while
-    /// `scriptIdentifier` keeps the calendar item identifier.
-    private func eventKitEvent(
-        item: String,
-        startsIn offset: TimeInterval,
-        recurrent: Bool = false
-    ) -> MBEvent {
-        let start = now.addingTimeInterval(offset)
-        return MBEvent(
-            id: "\(item):\(Int(start.timeIntervalSince1970))",
-            scriptIdentifier: item,
-            lastModifiedDate: now,
-            title: "Event \(item)",
-            status: .confirmed,
-            notes: nil,
-            location: nil,
-            url: nil,
-            organizer: nil,
-            startDate: start,
-            endDate: start.addingTimeInterval(1800),
-            isAllDay: false,
-            recurrent: recurrent,
-            calendar: MBCalendar(
-                title: "Test Calendar", id: "cal", source: nil, email: nil, color: .black)
-        )
-    }
-
-    private var utcCalendar: Calendar {
-        var calendar = Calendar(identifier: .gregorian)
-        // A zero offset is always a valid time zone, so this cannot fail.
-        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
-        return calendar
     }
 
     func testSnoozeOptionsMatchSystemNotificationSnoozeDurations() {
@@ -197,91 +162,6 @@ final class FullscreenNotificationSnoozerTests: BaseTestCase {
         let wasCancelled = await probe.wasCancelled
         XCTAssertTrue(wasCancelled)
         XCTAssertTrue(presented.events.isEmpty)
-    }
-
-    // MARK: - SnoozedFullscreenEventResolver
-
-    func testResolverReturnsCurrentVersionWithSameID() {
-        let snoozed = event(id: "same-id")
-        let current = event(id: "same-id", withLink: false)
-
-        XCTAssertEqual(
-            SnoozedFullscreenEventResolver.resolve(snoozed, in: [event(id: "other"), current]),
-            current
-        )
-    }
-
-    func testResolverTreatsMissingEventAsRemoved() {
-        XCTAssertNil(
-            SnoozedFullscreenEventResolver.resolve(
-                event(id: "deleted"), in: [event(id: "other")], now: now, calendar: utcCalendar)
-        )
-    }
-
-    func testResolverKeepsSnoozedEventThatEndedBeforeTheSnapshotRange() {
-        // Ended yesterday: after midnight the snapshot no longer covers it.
-        let snoozed = eventKitEvent(item: "late", startsIn: -8 * 3600)
-
-        XCTAssertLessThan(snoozed.endDate, utcCalendar.startOfDay(for: now))
-        XCTAssertEqual(
-            SnoozedFullscreenEventResolver.resolve(
-                snoozed, in: [event(id: "other")], now: now, calendar: utcCalendar),
-            snoozed
-        )
-    }
-
-    func testResolverFollowsRescheduleOfEventThatEndedBeforeTheSnapshotRange() {
-        // Snoozed copy ended yesterday; it was then moved to run past midnight,
-        // so the rescheduled version is inside the snapshot.
-        let snoozed = eventKitEvent(item: "late", startsIn: -8 * 3600)
-        let rescheduled = eventKitEvent(item: "late", startsIn: -23_000)
-
-        XCTAssertLessThan(snoozed.endDate, utcCalendar.startOfDay(for: now))
-        XCTAssertGreaterThan(rescheduled.endDate, utcCalendar.startOfDay(for: now))
-        XCTAssertEqual(
-            SnoozedFullscreenEventResolver.resolve(
-                snoozed, in: [rescheduled], now: now, calendar: utcCalendar),
-            rescheduled
-        )
-    }
-
-    func testResolverFollowsEventKitEventRescheduledOnTheSameDay() {
-        let snoozed = eventKitEvent(item: "item", startsIn: 0)
-        let rescheduled = eventKitEvent(item: "item", startsIn: 3600)
-
-        XCTAssertNotEqual(snoozed.id, rescheduled.id)
-        XCTAssertEqual(
-            SnoozedFullscreenEventResolver.resolve(
-                snoozed,
-                in: [eventKitEvent(item: "other", startsIn: 0), rescheduled],
-                now: now,
-                calendar: utcCalendar
-            ),
-            rescheduled
-        )
-    }
-
-    func testResolverDoesNotPickAnotherDayOccurrenceOfRecurringEvent() {
-        let snoozed = eventKitEvent(item: "series", startsIn: 0, recurrent: true)
-        let tomorrow = eventKitEvent(item: "series", startsIn: 86_400, recurrent: true)
-
-        XCTAssertNil(
-            SnoozedFullscreenEventResolver.resolve(
-                snoozed, in: [tomorrow], now: now, calendar: utcCalendar)
-        )
-    }
-
-    func testResolverTreatsAmbiguousSameDayMatchesAsRemoved() {
-        let snoozed = eventKitEvent(item: "series", startsIn: 0, recurrent: true)
-        let candidates = [
-            eventKitEvent(item: "series", startsIn: 1800, recurrent: true),
-            eventKitEvent(item: "series", startsIn: 3600, recurrent: true)
-        ]
-
-        XCTAssertNil(
-            SnoozedFullscreenEventResolver.resolve(
-                snoozed, in: candidates, now: now, calendar: utcCalendar)
-        )
     }
 }
 
