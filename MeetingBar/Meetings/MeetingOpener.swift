@@ -348,9 +348,12 @@ enum GoogleMeetPWALauncher {
         completion: @escaping @Sendable (NSRunningApplication?, Error?) -> Void
     ) {
         let configuration = openConfiguration()
-        NSWorkspace.shared.open(
-            [plan.meetingURL],
-            withApplicationAt: plan.applicationURL,
+        // The PWA shim declares no CFBundleURLTypes, so handing it a URL fails
+        // from a sandboxed caller with kLSAppDoesNotClaimTypeErr; launching it
+        // with the URL as an argument bypasses the claim check.
+        configuration.arguments = [plan.meetingURL.absoluteString]
+        NSWorkspace.shared.openApplication(
+            at: plan.applicationURL,
             configuration: configuration,
             completionHandler: completion
         )
