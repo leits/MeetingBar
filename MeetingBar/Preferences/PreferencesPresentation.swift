@@ -267,6 +267,51 @@ enum ProviderPickerSelectionPolicy {
     }
 }
 
+enum SystemDefaultBrowserSelection {
+    /// Names that older versions stored with an empty path to mean "open the
+    /// meeting app" (for example `Browser(name: "Zoom", path: "")`). These
+    /// are not the system default browser and must stay selectable.
+    private static let legacyAppNames = Set(
+        MeetingOpeningMode.allCases.compactMap(\.legacyBrowserName)
+    )
+
+    /// Whether `browser` means "open in the macOS default browser": an empty
+    /// path that is not a legacy app sentinel.
+    static func isSystemDefault(_ browser: Browser) -> Bool {
+        browser.path.isEmpty && !legacyAppNames.contains(browser.name)
+    }
+
+    /// The app-wide browser pickers store the system default browser as a
+    /// `Browser` with an empty path. Its stored name may be the old English
+    /// placeholder ("Default Browser") or a name localized in a language the
+    /// user no longer uses, so show and select the current system default
+    /// instead. Legacy app sentinels are kept as they are. Opening is
+    /// unaffected: an empty path always opens the macOS default browser or
+    /// the legacy app.
+    static func normalized(_ browser: Browser) -> Browser {
+        isSystemDefault(browser) ? systemDefaultBrowser : browser
+    }
+
+    /// Options for an app-wide browser picker. A configured browser that means
+    /// the system default would show as a second system default entry and
+    /// could not stay selected, so it is not offered as a separate choice.
+    /// Per-provider pickers keep their own options.
+    static func options(configured: [Browser], selected: Browser) -> [Browser] {
+        BrowserPickerOptions.make(
+            configured: configured.filter { !isSystemDefault($0) },
+            selected: normalized(selected)
+        )
+    }
+
+    /// Label for a browser in an app-wide picker. The system default entry is
+    /// localized on each call, so it follows the current app language.
+    static func displayName(_ browser: Browser) -> String {
+        isSystemDefault(browser)
+            ? "preferences_services_link_default_browser_value".loco()
+            : browser.name
+    }
+}
+
 enum BrowserPickerOptions {
     static func make(
         configured: [Browser],

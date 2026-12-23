@@ -90,6 +90,7 @@
 "preferences_general_shortcut_toggle_meeting_name_visibility" = "Toggle title visibility in status bar:";
 "preferences_general_meeting_bar_description" = "MeetingBar is an open-source app\ncreated by Andrii Leitsius 🇺🇦\nFor smoother and easier online meetings";
 "preferences_general_external_contact" = "Contact";
+"preferences_general_buy_me_a_coffee" = "Buy Me A Coffee";
 "preferences_general_patron_title" = "Become a Patron";
 "preferences_general_patron_three_months" = "3 months – 2.99 USD";
 "preferences_general_patron_six_months" = "6 months – 5.99 USD";

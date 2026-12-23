@@ -25,16 +25,30 @@ struct LinksTab: View {
     @State private var bookmark: Bookmark?
 
     private var defaultBrowserOptions: [Browser] {
-        BrowserPickerOptions.make(
+        SystemDefaultBrowserSelection.options(
             configured: allBrowser,
             selected: defaultBrowser
         )
     }
 
     private var createMeetingBrowserOptions: [Browser] {
-        BrowserPickerOptions.make(
+        SystemDefaultBrowserSelection.options(
             configured: allBrowser,
             selected: browserForCreateMeeting
+        )
+    }
+
+    private var defaultBrowserSelection: Binding<Browser> {
+        Binding(
+            get: { SystemDefaultBrowserSelection.normalized(defaultBrowser) },
+            set: { defaultBrowser = $0 }
+        )
+    }
+
+    private var createMeetingBrowserSelection: Binding<Browser> {
+        Binding(
+            get: { SystemDefaultBrowserSelection.normalized(browserForCreateMeeting) },
+            set: { browserForCreateMeeting = $0 }
         )
     }
 
@@ -43,10 +57,10 @@ struct LinksTab: View {
             Section(header: Text("preferences_meeting_opening_behavior_title".loco())) {
                 Picker(
                     "preferences_services_link_meeting_title".loco(),
-                    selection: $defaultBrowser
+                    selection: defaultBrowserSelection
                 ) {
                     ForEach(defaultBrowserOptions, id: \.self) { (browser: Browser) in
-                        Text(browser.name).tag(browser)
+                        Text(SystemDefaultBrowserSelection.displayName(browser)).tag(browser)
                     }
                 }
 
@@ -106,10 +120,10 @@ struct LinksTab: View {
 
                 Picker(
                     "preferences_services_create_meeting_browser_title".loco(),
-                    selection: $browserForCreateMeeting
+                    selection: createMeetingBrowserSelection
                 ) {
                     ForEach(createMeetingBrowserOptions, id: \.self) { (browser: Browser) in
-                        Text(browser.name).tag(browser)
+                        Text(SystemDefaultBrowserSelection.displayName(browser)).tag(browser)
                     }
                 }
             }
