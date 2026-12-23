@@ -55,6 +55,7 @@ final class FullscreenNotificationSnoozerTests: BaseTestCase {
 
     private var utcCalendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
+        // A zero offset is always a valid time zone, so this cannot fail.
         calendar.timeZone = TimeZone(secondsFromGMT: 0)!
         return calendar
     }
@@ -213,7 +214,19 @@ final class FullscreenNotificationSnoozerTests: BaseTestCase {
     func testResolverTreatsMissingEventAsRemoved() {
         XCTAssertNil(
             SnoozedFullscreenEventResolver.resolve(
-                event(id: "deleted"), in: [event(id: "other")])
+                event(id: "deleted"), in: [event(id: "other")], now: now, calendar: utcCalendar)
+        )
+    }
+
+    func testResolverKeepsSnoozedEventThatEndedBeforeTheSnapshotRange() {
+        // Ended yesterday: after midnight the snapshot no longer covers it.
+        let snoozed = eventKitEvent(item: "late", startsIn: -8 * 3600)
+
+        XCTAssertLessThan(snoozed.endDate, utcCalendar.startOfDay(for: now))
+        XCTAssertEqual(
+            SnoozedFullscreenEventResolver.resolve(
+                snoozed, in: [event(id: "other")], now: now, calendar: utcCalendar),
+            snoozed
         )
     }
 
@@ -226,6 +239,7 @@ final class FullscreenNotificationSnoozerTests: BaseTestCase {
             SnoozedFullscreenEventResolver.resolve(
                 snoozed,
                 in: [eventKitEvent(item: "other", startsIn: 0), rescheduled],
+                now: now,
                 calendar: utcCalendar
             ),
             rescheduled
@@ -238,7 +252,7 @@ final class FullscreenNotificationSnoozerTests: BaseTestCase {
 
         XCTAssertNil(
             SnoozedFullscreenEventResolver.resolve(
-                snoozed, in: [tomorrow], calendar: utcCalendar)
+                snoozed, in: [tomorrow], now: now, calendar: utcCalendar)
         )
     }
 
@@ -251,7 +265,7 @@ final class FullscreenNotificationSnoozerTests: BaseTestCase {
 
         XCTAssertNil(
             SnoozedFullscreenEventResolver.resolve(
-                snoozed, in: candidates, calendar: utcCalendar)
+                snoozed, in: candidates, now: now, calendar: utcCalendar)
         )
     }
 }

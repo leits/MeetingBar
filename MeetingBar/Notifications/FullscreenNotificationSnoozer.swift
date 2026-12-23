@@ -23,17 +23,23 @@ enum FullscreenNotificationSnoozeOptions {
 
 /// Finds the current version of a snoozed event in the latest event snapshot.
 enum SnoozedFullscreenEventResolver {
-    /// Returns `nil` when the event is no longer in the snapshot, which means
-    /// it was removed: a failed refresh keeps the previous events, so a missing
-    /// event is not a transient fetch error.
+    /// Returns `nil` when the snapshot should contain the event but does not,
+    /// which means it was removed: a failed refresh keeps the previous events,
+    /// so a missing event is not a transient fetch error.
     static func resolve(
         _ snoozed: MBEvent,
         in events: [MBEvent],
+        now: Date = Date(),
         calendar: Calendar = .current
     ) -> MBEvent? {
         if let current = events.first(where: { $0.id == snoozed.id }) {
             return current
         }
+
+        // The snapshot starts at the beginning of today (`calendarDateRange`).
+        // After midnight, an event that ended yesterday is missing because it
+        // is out of range, not because it was removed, so keep the snoozed copy.
+        guard snoozed.endDate > calendar.startOfDay(for: now) else { return snoozed }
 
         // EventKit ids embed the start date, so a rescheduled occurrence comes
         // back under a new id while keeping the calendar item identifier that
