@@ -108,6 +108,7 @@ MeetingBar/                         (~76 .swift files)
 │   ├── NotificationScheduler.swift — reconciles plans with UNUserNotificationCenter; owns content + action scheduling
 │   ├── NotificationActionRunner.swift    — executes fullscreen / auto-join / script; owns processed-event records
 │   ├── NotificationActionHandler.swift   — dispatches fullscreen, auto-join and event-start scripts
+│   ├── FullscreenNotificationSnoozer.swift — shows a snoozed fullscreen alert again after the chosen delay
 │   ├── NotificationResponseAction.swift  — enum of possible user actions from a delivered notification
 │   ├── NotificationCenterDelegate.swift  — UNUserNotificationCenterDelegate
 │   ├── NotificationSetup.swift           — requests UN authorization
@@ -346,6 +347,7 @@ Long-running or delayed work must have one stored owner and an explicit cancella
 | Active provider operations | `CalendarRepository` / `EventStore` | provider switch and `stop()` call `cancelPendingOperations()` |
 | Google OAuth sign-in, token refresh, external authorization session | `GCEventStore` | sign-out, provider switch, app termination |
 | Delayed fullscreen, auto-join, and event-start script actions | `NotificationScheduler` | reconcile removes stale plans; `stop()` cancels all |
+| Snoozed fullscreen notifications | `FullscreenNotificationSnoozer` | snoozing an event again replaces its pending task; `stop()` cancels all |
 | StoreKit transaction update listener | `PatronageService` | `stop()` |
 | Lifecycle notification registrations | `LifecycleObserver` | `stop()` |
 

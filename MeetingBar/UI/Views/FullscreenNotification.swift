@@ -11,6 +11,7 @@ import SwiftUI
 
 enum FullscreenNotificationAction: Equatable {
     case dismiss
+    case snooze
     case join
 }
 
@@ -19,7 +20,7 @@ struct FullscreenNotificationPresentation: Equatable {
 
     static func make(for event: MBEvent) -> FullscreenNotificationPresentation {
         FullscreenNotificationPresentation(
-            actions: event.meetingLink == nil ? [.dismiss] : [.dismiss, .join]
+            actions: event.meetingLink == nil ? [.dismiss, .snooze] : [.dismiss, .snooze, .join]
         )
     }
 }
@@ -29,6 +30,20 @@ struct FullscreenNotification: View {
     /// Weak: the window owns this view through its NSHostingView, so a strong
     /// back-reference kept every closed alert (and its backing store) alive.
     weak var window: NSWindow?
+    /// Called with the chosen delay when the user snoozes the alert.
+    var onSnooze: @MainActor (MBEvent, TimeInterval) -> Void
+
+    @State private var snoozeMinutes = FullscreenNotificationSnoozeOptions.defaultMinutes
+
+    init(
+        event: MBEvent,
+        window: NSWindow?,
+        onSnooze: @escaping @MainActor (MBEvent, TimeInterval) -> Void = { _, _ in }
+    ) {
+        self.event = event
+        self.window = window
+        self.onSnooze = onSnooze
+    }
 
     var body: some View {
         let presentation = FullscreenNotificationPresentation.make(for: event)
@@ -59,6 +74,31 @@ struct FullscreenNotification: View {
                             .padding(.vertical, 5)
                             .padding(.horizontal, 20)
                     }
+                    if presentation.actions.contains(.snooze) {
+                        HStack(spacing: 8) {
+                            Button(action: snooze) {
+                                Text("fullscreen_notification_snooze_action".loco())
+                                    .padding(.vertical, 5)
+                                    .padding(.horizontal, 20)
+                            }
+                            Picker(
+                                "fullscreen_notification_snooze_action".loco(),
+                                selection: $snoozeMinutes
+                            ) {
+                                ForEach(
+                                    FullscreenNotificationSnoozeOptions.minutes, id: \.self
+                                ) { minutes in
+                                    Text(
+                                        "fullscreen_notification_snooze_duration".loco(
+                                            String(minutes))
+                                    ).tag(minutes)
+                                }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.menu)
+                            .fixedSize()
+                        }
+                    }
                     if presentation.actions.contains(.join) {
                         Button(action: joinEvent) {
                             Text("notifications_meetingbar_join_event_action".loco()).padding(
@@ -76,6 +116,11 @@ struct FullscreenNotification: View {
     }
 
     func dismiss() {
+        window?.close()
+    }
+
+    func snooze() {
+        onSnooze(event, FullscreenNotificationSnoozeOptions.interval(minutes: snoozeMinutes))
         window?.close()
     }
 
