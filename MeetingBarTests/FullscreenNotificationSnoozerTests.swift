@@ -230,6 +230,21 @@ final class FullscreenNotificationSnoozerTests: BaseTestCase {
         )
     }
 
+    func testResolverFollowsRescheduleOfEventThatEndedBeforeTheSnapshotRange() {
+        // Snoozed copy ended yesterday; it was then moved to run past midnight,
+        // so the rescheduled version is inside the snapshot.
+        let snoozed = eventKitEvent(item: "late", startsIn: -8 * 3600)
+        let rescheduled = eventKitEvent(item: "late", startsIn: -23_000)
+
+        XCTAssertLessThan(snoozed.endDate, utcCalendar.startOfDay(for: now))
+        XCTAssertGreaterThan(rescheduled.endDate, utcCalendar.startOfDay(for: now))
+        XCTAssertEqual(
+            SnoozedFullscreenEventResolver.resolve(
+                snoozed, in: [rescheduled], now: now, calendar: utcCalendar),
+            rescheduled
+        )
+    }
+
     func testResolverFollowsEventKitEventRescheduledOnTheSameDay() {
         let snoozed = eventKitEvent(item: "item", startsIn: 0)
         let rescheduled = eventKitEvent(item: "item", startsIn: 3600)

@@ -36,25 +36,29 @@ enum SnoozedFullscreenEventResolver {
             return current
         }
 
-        // The snapshot starts at the beginning of today (`calendarDateRange`).
-        // After midnight, an event that ended yesterday is missing because it
-        // is out of range, not because it was removed, so keep the snoozed copy.
-        guard snoozed.endDate > calendar.startOfDay(for: now) else { return snoozed }
-
         // EventKit ids embed the start date, so a rescheduled occurrence comes
         // back under a new id while keeping the calendar item identifier that
         // `scriptIdentifier` carries. Providers whose ids survive edits have
         // `scriptIdentifier == id` and are covered by the lookup above.
-        guard snoozed.scriptIdentifier != snoozed.id else { return nil }
-
-        // Every occurrence of a recurring series shares that identifier, so
-        // only accept a single match on the snoozed day. Anything else is
-        // ambiguous and is treated as removed rather than guessed.
-        let sameDayMatches = events.filter {
-            $0.scriptIdentifier == snoozed.scriptIdentifier
-                && calendar.isDate($0.startDate, inSameDayAs: snoozed.startDate)
+        if snoozed.scriptIdentifier != snoozed.id {
+            // Every occurrence of a recurring series shares that identifier,
+            // so only accept a single match on the snoozed day. Several matches
+            // are ambiguous and are treated as removed rather than guessed.
+            let sameDayMatches = events.filter {
+                $0.scriptIdentifier == snoozed.scriptIdentifier
+                    && calendar.isDate($0.startDate, inSameDayAs: snoozed.startDate)
+            }
+            if let match = sameDayMatches.first {
+                return sameDayMatches.count == 1 ? match : nil
+            }
         }
-        return sameDayMatches.count == 1 ? sameDayMatches.first : nil
+
+        // No current version was found. The snapshot starts at the beginning
+        // of today (`calendarDateRange`), so after midnight an event that ended
+        // yesterday is missing because it is out of range, not because it was
+        // removed: keep the snoozed copy. Otherwise the event was removed.
+        let isCoveredBySnapshot = snoozed.endDate > calendar.startOfDay(for: now)
+        return isCoveredBySnapshot ? nil : snoozed
     }
 }
 
