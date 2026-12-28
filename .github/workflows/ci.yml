@@ -69,7 +69,7 @@ jobs:
 
       - name: Upload SwiftPM logic coverage to Codecov
         if: ${{ env.CODECOV_TOKEN != '' }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           files: build/coverage/swiftpm.lcov
           flags: swiftpm_logic
@@ -105,7 +105,7 @@ jobs:
 
       - name: Upload app-hosted coverage to Codecov
         if: ${{ !cancelled() && steps.app_tests.outcome == 'success' && env.CODECOV_TOKEN != '' }}
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           files: build/coverage/cobertura.xml
           flags: app_hosted
