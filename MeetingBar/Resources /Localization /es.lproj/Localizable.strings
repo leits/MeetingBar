@@ -113,7 +113,7 @@
 
 // MARK: - Preferences Services Browsers Configuration
 
-"preferences_configure_browsers_button" = "Configurar navegadores web";
+"preferences_configure_browsers_button" = "Configurar navegadores…";
 "preferences_configure_browsers_delete_alert_title" = "¿Eliminar la configuración del navegador web?";
 "preferences_configure_browsers_delete_alert_message" = "¿Eliminar la configuración del navegador %@?";
 "preferences_configure_browsers_add_button_browser_title" = "Navegador web";
@@ -143,13 +143,13 @@
 
 // MARK: - Preferences Calendars
 
-"preferences_calendars_select_calendars_title" = "Seleccionar calendarios para mostrar los eventos en la barra de estado";
+"preferences_calendars_select_calendars_title" = "Seleccionar calendarios para mostrar eventos en la barra de menú";
 "preferences_calendars_provider_gcalendar_change_account" = "Cambiar cuenta de Google";
 
 // MARK: - Preferences Advanced
 
-"preferences_advanced_setting_warning" = "⚠️ Solo utiliza estos ajustes si comprendes su funcionamiento";
-"preferences_advanced_apple_script_checkmark" = "Ejecutar AppleScript al iniciar una reunión";
+"preferences_advanced_setting_warning" = "Estos ajustes son intencionados para usuarios avanzados.";
+"preferences_advanced_apple_script_checkmark" = "Ejecutar AppleScript cunado se una";
 "preferences_advanced_apple_script_placeholder" = "# escribe tu script aquí\nindicar a la aplicación \"Música\" que se pause";
 "preferences_advanced_test_script_on_next_event" = "Probar en el próximo evento";
 "preferences_advanced_edit_script" = "Editar script";
@@ -171,7 +171,7 @@
 "status_bar_section_join_next_meeting" = "Unirse a la siguiente reunión";
 "status_bar_section_join_current_meeting" = "Unirse a la reunión actual";
 "status_bar_section_join_from_clipboard" = "Abrir reunión desde portapapeles";
-"status_bar_section_refresh_sources" = "Actualizar fuentes";
+"status_bar_section_refresh_sources" = "Refrescar fuentes";
 "status_bar_menu_dismiss_curent_meeting" = "Descartar la reunión actual";
 "status_bar_menu_dismiss_next_meeting" = "Descartar la próxima reunión";
 "status_bar_menu_remove_all_dismissals" = "Borrar todos los descartados";
@@ -186,7 +186,7 @@
 "status_bar_section_date_nothing" = "Nada para %@";
 "status_bar_event_start_time_all_day" = "Todo el día";
 "status_bar_submenu_calendar_title" = "Calendario: %@";
-"status_bar_submenu_duration_all_day" = "%@-%@ (%@ minutos)";
+"status_bar_submenu_duration_all_day" = "%@ - %@ (%@ minutos)";
 "status_bar_submenu_status_title" = "Estado: %@";
 "status_bar_submenu_status_accepted" = " 👍 Aceptado";
 "status_bar_submenu_status_declined" = " 👎 Declinado";
@@ -230,8 +230,8 @@
 "access_screen_access_screen_access_denied_go_to_title" = "Ir a";
 "access_screen_access_denied_system_preferences_button" = "Preferencias de sistema";
 "access_screen_access_denied_relaunch_title" = "Entonces lanza la aplicación manualmente para continuar con la configuración.";
-"access_screen_provider_picker_label" = "Selecciona proveedor de calendarios";
-"access_screen_provider_macos_data_source" = "Obtener datos desde la aplicación Calendario de MacOS";
+"access_screen_provider_picker_label" = "Selecciona origen del calendario";
+"access_screen_provider_macos_data_source" = "Utiliza la aplicación Calendario de macOS como fuente de datos";
 "access_screen_provider_macos_number_of_accounts" = "Cualquier número de cuentas conectadas";
 "access_screen_provider_gcalendar_data_source" = "Obtener datos directamente desde Google Calendar";
 "access_screen_provider_gcalendar_number_of_accounts" = "Solo una cuenta de Google";
@@ -326,50 +326,50 @@
 "preferences_status_reconnect" = "Reconectar";
 "preferences_status_open_calendar_settings" = "Abrir ajustes del calendario";
 "preferences_status_copy_diagnostics" = "Copiar diagnóstico";
-"preferences_services_link_default_help" = "Este navegador se usa a menos que se establezca una anulación específica del proveedor.";
+"preferences_services_link_default_help" = "Se utiliza este navegador, a menos que se haya establecido una configuración específica para un proveedor determinado.";
 "preferences_services_link_overrides_title" = "Apertura específica del servicio";
 "preferences_services_link_overrides_help" = "Estas elecciones anulan el navegador predeterminado para cada servicio de reunión.";
-"preferences_configure_browsers_help" = "Agrega navegadores, perfiles o aplicaciones personalizados para abrir enlaces de reunión.";
+"preferences_configure_browsers_help" = "Agrega navegadores adaptados, perfiles, o aplicaciones para abrir enlaces de reunión.";
 "preferences_advanced_regex_duplicate_error" = "Esta expresión regular ya existe.";
 "preferences_advanced_regex_test_title" = "Probar regex de enlace de reunión";
-"preferences_advanced_regex_test_placeholder" = "Pega texto de evento de ejemplo";
-"preferences_advanced_regex_test_button" = "Probar regex";
-"preferences_advanced_regex_test_match" = "Coincidencia: %@";
-"preferences_advanced_regex_test_no_match" = "Sin coincidencia";
+"preferences_advanced_regex_test_placeholder" = "Pega texto de evento de muestra";
+"preferences_advanced_regex_test_button" = "Probar expreg";
+"preferences_advanced_regex_test_match" = "Coincidido %@";
+"preferences_advanced_regex_test_no_match" = "No coincide";
 "onboarding_progress" = "Paso %@ de %@";
 "onboarding_continue" = "Continuar";
-"onboarding_done" = "Listo";
-"onboarding_choose_different_source" = "Elegir una fuente diferente";
+"onboarding_done" = "Hecho";
+"onboarding_choose_different_source" = "Elegir un origen diferente";
 "onboarding_welcome_title" = "Bienvenido a MeetingBar";
 "onboarding_welcome_description" = "MeetingBar te ayuda a ver y unirte a tu próxima reunión directamente desde la barra de menú.";
-"onboarding_calendar_source_title" = "Elige tu fuente de calendario";
-"onboarding_calendar_source_description" = "Elige cómo MeetingBar lee los datos del calendario. Ambas opciones pueden incluir calendarios de Google.";
-"onboarding_apple_calendar_title" = "Aplicación Calendario de macOS";
-"onboarding_apple_calendar_description" = "Lee calendarios de la aplicación Calendario en este Mac, incluyendo todas las cuentas configuradas allí.";
+"onboarding_calendar_source_title" = "Elige tu origen de calendario";
+"onboarding_calendar_source_description" = "Elige como MeetingBar lee los datos del calendario. Ambas opciones pueden incluir calendarios de Google.";
+"onboarding_apple_calendar_title" = "Apl Calendario de macOS";
+"onboarding_apple_calendar_description" = "Lee calendarios de la Apl Calendario en este Mac, incluyendo todas las cuentas configuradas allí.";
 "onboarding_google_calendar_title" = "API de Google Calendar";
-"onboarding_google_calendar_description" = "Conecta MeetingBar directamente con Google Calendar sin usar la aplicación Calendario de macOS.";
+"onboarding_google_calendar_description" = "Conecta MeetingBar directamente con Google Calendar sin usar la Apl Calendario de macOS.";
 "onboarding_authorization_title" = "Verificar acceso al calendario";
 "onboarding_authorization_waiting" = "Esperando autorización…";
-"onboarding_authorization_apple_description" = "Permite que MeetingBar lea eventos de la aplicación Calendario en este Mac.";
+"onboarding_authorization_apple_description" = "Otorga que MeetingBar lea eventos de la Apl Calendario en este Mac.";
 "onboarding_authorization_google_description" = "Completa el inicio de sesión de Google en tu navegador y luego regresa a MeetingBar.";
 "onboarding_calendar_selection_title" = "Elegir calendarios";
 "onboarding_calendar_selection_description" = "Selecciona los calendarios cuyas reuniones deben aparecer en MeetingBar.";
-"onboarding_calendar_selection_empty" = "No se encontraron calendarios. Actualiza o revisa tus cuentas de calendario.";
-"onboarding_calendar_selection_permission" = "Se requiere permiso del calendario. Otorga acceso en Configuración del sistema y luego actualiza.";
-"onboarding_calendar_selection_reconnect" = "Google Calendar necesita reconectarse.";
-"onboarding_success_title" = "Estás listo";
+"onboarding_calendar_selection_empty" = "No se encontraron calendarios. Recarga o revisa tus cuentas de calendario.";
+"onboarding_calendar_selection_permission" = "Se requiere permiso del calendario. Otorga acceso en Ajustes del Sistema, luego recarga.";
+"onboarding_calendar_selection_reconnect" = "Google Calendar necesita ser reconectado.";
+"onboarding_success_title" = "Estás disponible";
 "onboarding_success_description" = "Tu próxima reunión aparecerá en la barra de menú.";
 "access_screen_provider_authorization_cancelled" = "La autorización fue cancelada. Intenta nuevamente para conectar tu calendario.";
 "status_bar_join_with_other_link" = "Unirse con otro enlace";
-"status_bar_control_actions" = "Acciones de reunión";
-"status_bar_control_stale" = "Falló la actualización del calendario — mostrando últimos datos conocidos";
+"status_bar_control_actions" = "Más acciones";
+"status_bar_control_stale" = "Refresco de calendario incorrecto: mostrando últimos datos conocidos";
 "status_bar_control_auth_required" = "Google Calendar necesita reconectarse";
 "status_bar_control_reconnect" = "Reconectar Google Calendar";
-"status_bar_control_permission_required" = "Se requiere permiso del calendario";
-"status_bar_control_grant_permission" = "Otorgar permiso del calendario";
+"status_bar_control_permission_required" = "El permiso de calendario está requerido";
+"status_bar_control_grant_permission" = "Otorgar Permiso del Calendario";
 "status_bar_control_no_calendars" = "No hay calendarios seleccionados";
-"status_bar_control_select_calendars" = "Seleccionar calendarios en preferencias";
-"status_bar_control_refresh_failed" = "Falló la actualización del calendario";
+"status_bar_control_select_calendars" = "Seleccionar calendarios en Preferencias";
+"status_bar_control_refresh_failed" = "Actualización del calendario incorrecta";
 "status_bar_control_no_upcoming" = "No hay reuniones próximas";
 "fullscreen_notification_dismiss_action" = "Cerrar";
 "shared_fullscreen_notification_without_link_toggle" = "Mostrar también notificaciones en pantalla completa para eventos sin enlace de reunión";
@@ -377,12 +377,12 @@
 "preferences_advanced_script_link_only_help" = "Se ejecuta solo para eventos con enlaces de reunión.";
 "preferences_meeting_opening_mode_google_meet_pwa" = "Google Meet PWA (Chrome)";
 "preferences_meeting_opening_mode_google_meet_pwa_help" = "Abre Google Meet a través del PWA de Chrome instalado cuando está disponible. Se redirige a su navegador.";
-"preferences_meeting_opening_mode_jitsi_app" = "Jitsi App";
+"preferences_meeting_opening_mode_jitsi_app" = "Apl Jitsi";
 "preferences_meeting_opening_mode_meetinone" = "MeetInOne";
-"preferences_meeting_opening_mode_riverside_app" = "Riverside App";
-"preferences_meeting_opening_mode_slack_app" = "Slack App";
-"preferences_meeting_opening_mode_teams_app" = "Teams App";
-"preferences_meeting_opening_mode_workplace_app" = "Workplace App";
+"preferences_meeting_opening_mode_riverside_app" = "Apl Riverside";
+"preferences_meeting_opening_mode_slack_app" = "Apl Slack";
+"preferences_meeting_opening_mode_teams_app" = "Apl Teams";
+"preferences_meeting_opening_mode_workplace_app" = "Apl de espacio de trabajo";
 "preferences_meeting_opening_mode_workplace_app_help" = "Abre las llamadas de Workplace compatibles en la aplicación nativa Workchat cuando está disponible.";
 "preferences_meeting_opening_mode_zoom_app" = "Zoom App";
 "preferences_meeting_opening_mode_zoom_web_app" = "Zoom Web App";
@@ -396,3 +396,15 @@
 "preferences_appearance_menu_show_event_calendar_color_value" = "color del calendario";
 "preferences_sidebar_advanced" = "Avanzado";
 "preferences_appearance_status_bar_title_generic_value" = "título genérico (Encuentro)";
+"preferences_calendars_unavailable_title" = "Calendarios seleccionados no disponibles";
+"preferences_calendars_unavailable_help" = "Estos calendarios guardados no están disponibles. Compruebe el acceso el Calendario de macOS, o retire selecciones no disponibles para continuar actualizando reuniones.";
+"preferences_calendars_remove_missing" = "Retirar";
+"preferences_advanced_run_script_before_event_start" = "Ejecute AppleScript antes de eventos";
+"preferences_advanced_script_save_failed_title" = "No se puede guardar AppleScript";
+"preferences_advanced_script_save_failed_message" = "Se han conservado tus cambios. Comprueba el acceso a la carpeta Application Scripts e inténtalo de nuevo. %@";
+"onboarding_setup_title" = "Instalación de Barra de Reunión";
+"onboarding_back" = "Atrás";
+"onboarding_essentials_title" = "Elegir comportamiento diariamente";
+"onboarding_essentials_description" = "Elija unas pocas predeterminaciones para abrir encuentros y mantener en la planificación.";
+"onboarding_essentials_hint" = "Puede ajustar cada detalle posteriormente en Preferencias.";
+"onboarding_start_using" = "Iniciar utilizando Barra de Encuentro";
