@@ -40,6 +40,13 @@ enum Links {
 enum TimeFormat: String, Defaults.Serializable, Codable, CaseIterable {
     case am_pm = "12-hour"
     case military = "24-hour"
+
+    static func preferred(for locale: Locale) -> TimeFormat {
+        // Read the hour field before any trailing literal such as "Uhr" in German.
+        let pattern = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale)
+        let hour = pattern?.first { "hKHk".contains($0) }
+        return hour == "h" || hour == "K" ? .am_pm : .military
+    }
 }
 
 /// the icon to display in the status bar

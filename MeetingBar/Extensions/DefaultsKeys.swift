@@ -102,7 +102,7 @@ extension Defaults.Keys {
     static let showTentativeEvents = Key<TentativeEventsAppereance>(
         "showTentativeEvents", default: TentativeEventsAppereance.show)
 
-    static let timeFormat = Key<TimeFormat>("timeFormat", default: .military)
+    static let timeFormat = Key<TimeFormat>("timeFormat", default: .preferred(for: .current))
 
     // Bookmarks
     static let bookmarks = Key<[Bookmark]>("bookmarks", default: [])
