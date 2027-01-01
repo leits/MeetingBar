@@ -18,6 +18,22 @@ final class AppSettingsTests: BaseTestCase {
         XCTAssertEqual(AppSettings.empty, AppSettings.current)
     }
 
+    func testTimeFormatFollowsLocaleHourCycle() {
+        XCTAssertEqual(TimeFormat.preferred(for: Locale(identifier: "en_US")), .am_pm)
+        XCTAssertEqual(TimeFormat.preferred(for: Locale(identifier: "de_DE")), .military)
+        XCTAssertEqual(TimeFormat.preferred(for: Locale(identifier: "zh_TW")), .am_pm)
+        XCTAssertEqual(TimeFormat.preferred(for: Locale(identifier: "en-US-u-hc-h23")), .military)
+        XCTAssertEqual(TimeFormat.preferred(for: Locale(identifier: "en-GB-u-hc-h12")), .am_pm)
+    }
+
+    func testExplicitTimeFormatOverridesLocaleDefault() {
+        let preferred = TimeFormat.preferred(for: .current)
+        XCTAssertEqual(Defaults[.timeFormat], preferred)
+        let override: TimeFormat = preferred == .military ? .am_pm : .military
+        Defaults[.timeFormat] = override
+        XCTAssertEqual(Defaults[.timeFormat], override)
+    }
+
     // MARK: - CalendarSettings
 
     func testCalendarSettings_selectedCalendarIDs() {
